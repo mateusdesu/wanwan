@@ -1,0 +1,8 @@
+# Finais de linha LF no repositório, independentemente do sistema operacional
+* text=auto eol=lf
+
+*.png binary
+*.ico binary
+*.jpg binary
+*.woff2 binary
+*.xlsx binary

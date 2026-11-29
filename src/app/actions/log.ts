@@ -1,0 +1,53 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { requireUser } from "@/server/session";
+import * as log from "@/server/services/log";
+import { dateSchema, resolveFoodInput, uuid } from "./shared";
+
+const touch = () => revalidatePath("/", "layout");
+
+export async function markDone(date: string, itemId: string) {
+  const u = await requireUser();
+  await log.markPlanItemDone(u.id, dateSchema.parse(date), uuid.parse(itemId));
+  touch();
+}
+
+export async function markSkipped(date: string, itemId: string) {
+  const u = await requireUser();
+  await log.markPlanItemSkipped(u.id, dateSchema.parse(date), uuid.parse(itemId));
+  touch();
+}
+
+export async function undoItem(date: string, itemId: string) {
+  const u = await requireUser();
+  await log.undoPlanItem(u.id, dateSchema.parse(date), uuid.parse(itemId));
+  touch();
+}
+
+export async function substituteItem(date: string, itemId: string, fd: FormData) {
+  const u = await requireUser();
+  const f = await resolveFoodInput(u.id, fd);
+  await log.substitutePlanItem(u.id, dateSchema.parse(date), uuid.parse(itemId), f);
+  touch();
+}
+
+export async function addExtraItem(date: string, fd: FormData) {
+  const u = await requireUser();
+  const f = await resolveFoodInput(u.id, fd);
+  const mealType = String(fd.get("mealType") ?? "").trim() || "Extra";
+  await log.addExtra(u.id, dateSchema.parse(date), mealType, f);
+  touch();
+}
+
+export async function removeLog(logId: string) {
+  const u = await requireUser();
+  await log.deleteLog(u.id, uuid.parse(logId));
+  touch();
+}
+
+export async function drinkWater(date: string, ml: number) {
+  const u = await requireUser();
+  if (!Number.isInteger(ml) || ml <= 0 || ml > 5000) throw new Error("Quantidade inválida");
+  await log.addWater(u.id, dateSchema.parse(date), ml);
+  touch();
+}
