@@ -15,6 +15,9 @@ import { dateSchema } from "./shared";
 const opt = (min: number, max: number) =>
   z.preprocess((v) => (v === "" || v == null ? null : Number(String(v).replace(",", "."))), z.number().min(min).max(max).nullable());
 
+// checkbox: marcado vem como "on"; desmarcado não vem no FormData
+const flag = z.preprocess((v) => v === "on" || v === "true" || v === true, z.boolean());
+
 const schema = z.object({
   weightKg: opt(20, 400),
   heightCm: opt(80, 250).transform((v) => (v === null ? null : Math.round(v))),
@@ -24,6 +27,8 @@ const schema = z.object({
   carbTarget: opt(0, 2000).transform((v) => (v === null ? null : Math.round(v))),
   fatTarget: opt(0, 1000).transform((v) => (v === null ? null : Math.round(v))),
   waterTargetMl: opt(200, 10000).transform((v) => (v === null ? null : Math.round(v))),
+  hideKcal: flag,
+  hideGrams: flag,
 });
 
 export type ProfileState = { error?: string; ok?: boolean } | undefined;

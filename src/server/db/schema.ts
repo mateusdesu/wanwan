@@ -63,6 +63,9 @@ export const profiles = pgTable("profiles", {
   carbTarget: integer("carb_target"),
   fatTarget: integer("fat_target"),
   waterTargetMl: integer("water_target_ml").default(2000),
+  // o que a pessoa escolheu ver: números podem fazer mal, então dá para escondê-los
+  hideKcal: boolean("hide_kcal").notNull().default(false),
+  hideGrams: boolean("hide_grams").notNull().default(false),
 });
 
 export const foodSource = pgEnum("food_source", ["taco", "off", "custom"]);

@@ -190,6 +190,25 @@ body {
   .field-label {
     @apply flex flex-col gap-1.5 text-xs font-medium text-muted;
   }
+  /* Interruptor: preferências que mudam o que a pessoa vê */
+  .switch {
+    @apply relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-fill transition-colors duration-200;
+  }
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 9999px;
+    background: var(--card);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+    transition: transform 0.2s var(--ease-fill);
+  }
+  .switch:checked { background: var(--brand); }
+  .switch:checked::after { transform: translateX(1.25rem); }
+  .switch:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
   /* Botão de destaque: no máximo um ou dois por tela */
   .btn {
     @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-brand px-5 py-2 text-base font-semibold text-on-brand transition-[opacity,filter] duration-150 hover:brightness-110 active:opacity-70 disabled:cursor-default disabled:opacity-40;

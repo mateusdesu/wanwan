@@ -2,6 +2,7 @@ import { pageContext } from "@/server/context";
 import { loadRange, loadWeights } from "@/server/services/stats";
 import { addMonths, monthLabel, monthRange, weekdayIndex } from "@/lib/dates";
 import { averageAdherence, averageMacros, currentStreak, longestStreak } from "@/lib/stats";
+import { displayOf } from "@/lib/display";
 import { DateNav, SubmitButton } from "@/components/ui";
 import { saveWeight } from "@/app/actions/profile";
 
@@ -12,7 +13,8 @@ const days = (n: number) => `${n} ${n === 1 ? "dia" : "dias"}`;
 export default async function MonthDashboard({ searchParams }: PageProps<"/dashboard/month">) {
   const { user, today, date } = await pageContext(searchParams);
   const m = monthRange(date);
-  const [{ summaries }, weights] = await Promise.all([loadRange(user.id, m.days, today), loadWeights(user.id, m.start, m.end)]);
+  const [{ summaries, profile }, weights] = await Promise.all([loadRange(user.id, m.days, today), loadWeights(user.id, m.start, m.end)]);
+  const d = displayOf(profile);
   const avg = averageMacros(summaries);
   const adh = averageAdherence(summaries);
   const logged = summaries.filter((s) => s.hasLogs).length;
@@ -37,7 +39,7 @@ export default async function MonthDashboard({ searchParams }: PageProps<"/dashb
       <dl className="grid grid-cols-2 gap-3 lg:col-span-5 lg:grid-cols-4 lg:gap-4">
         {[
           { label: "Aderência média", value: adh === null ? "—" : `${adh}%` },
-          { label: "Média por dia", value: `${Math.round(avg.kcal)} kcal` },
+          ...(d.hideKcal ? [] : [{ label: "Média por dia", value: `${Math.round(avg.kcal)} kcal` }]),
           { label: "Sequência atual", value: days(currentStreak(summaries, today)) },
           { label: "Maior sequência", value: days(longestStreak(summaries)) },
         ].map((x) => (

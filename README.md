@@ -29,17 +29,18 @@ PWA de acompanhamento de plano alimentar: monte ou importe seu plano, registre o
 - **Determinístico antes da IA.** A importação de planilha tenta primeiro um parser por colunas (PT/EN, vírgula decimal, células mescladas). A IA só entra quando ele falha, e os valores seguem a prioridade **planilha → TACO → estimativa**.
 - **Privacidade.** Chamadas à OpenRouter exigem *Zero Data Retention* (`provider.zdr`) e `data_collection: "deny"`. O histórico do chat fica só no `sessionStorage`. Há exportação e exclusão de conta (LGPD).
 - **Custo sob controle.** Cota diária por usuário e registro de tokens e custo de cada uso.
+- **Números sob o controle da pessoa.** Calorias e gramas podem ser escondidas no Perfil. A preferência vale nas telas renderizadas no servidor **e** no chat: o modelo recebe os dados sem os números que a pessoa escolheu não ver, então não tem como repeti-los.
 - **Busca tolerante a erros.** `pg_trgm` + `unaccent` sobre a tabela TACO e os alimentos do próprio usuário.
 
 ## Funcionalidades
 
 | Área | O que faz |
 |---|---|
-| **Hoje** | Marcar "comi", "pular" ou "substituir" por item do plano, com desfazer; itens extras e água |
+| **Hoje** | Marcar "comi", "pular" ou "substituir" por item, ou a **refeição inteira** em um toque, com desfazer; itens extras e água |
 | **Plano** | Criação manual ou importação de planilha XLSX/CSV |
 | **Chat** | Registro em linguagem natural e perguntas sobre o plano, as metas e o histórico |
 | **Dashboard** | Visões de dia, semana e mês: aderência, médias, sequências, melhor e pior dia, peso |
-| **Perfil** | Metas de calorias, macros e água; macros calculados a partir das calorias quando não informados |
+| **Perfil** | Metas de calorias, macros e água; macros calculados a partir das calorias quando não informados; **esconder calorias e gramas** no app todo |
 | **Conta** | E-mail e senha, redefinição de senha, consentimento LGPD, exportação e exclusão |
 | **PWA** | Instalável no celular, com cache apenas de arquivos estáticos |
 

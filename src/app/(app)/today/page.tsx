@@ -1,17 +1,20 @@
 import Link from "next/link";
-import { ChevronDown, ChevronLeft, ChevronRight, Moon, Plus, Sun, Sunrise, X } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Minus, Moon, Plus, RotateCcw, Sun, Sunrise, X } from "lucide-react";
 import { pageContext } from "@/server/context";
 import { getActivePlan } from "@/server/services/plan";
 import { getLogs, getWater } from "@/server/services/log";
 import { getProfile } from "@/server/services/profile";
 import { addDays, dayMonthLabel, hourIn, weekdayLabel } from "@/lib/dates";
 import { sumMacros } from "@/lib/nutrition";
+import { displayOf, portionText } from "@/lib/display";
 import { CountUp, MacroRow, ProgressBar, SubmitButton } from "@/components/ui";
 import { Bowl } from "@/components/bowl";
 import { EmptyState } from "@/components/empty-state";
 import { FoodPicker } from "@/components/food-picker";
 import { MealItem } from "@/components/meal-item";
-import { addExtraItem, drinkWater, markDone, markSkipped, removeLog, substituteItem, undoItem } from "@/app/actions/log";
+import {
+  addExtraItem, drinkWater, markDone, markMealDone, markMealSkipped, markSkipped, removeLog, substituteItem, undoItem, undoMeal,
+} from "@/app/actions/log";
 
 export const metadata = { title: "Hoje" };
 
@@ -34,6 +37,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
   const waterTarget = profile?.waterTargetMl ?? 2000;
   const isToday = date === today;
   const kcalTarget = profile?.kcalTarget ?? null;
+  const d = displayOf(profile);
   const diff = kcalTarget ? Math.round(kcalTarget - total.kcal) : 0;
   const g = greeting(hourIn(tz));
   const first = user.name.trim().split(/\s+/)[0];
@@ -71,13 +75,22 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
         <section aria-label="Resumo de calorias e macros" className="card space-y-5">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <div className="figure text-[3.5rem] font-bold leading-none tracking-tight"><CountUp value={total.kcal} /></div>
-              <div className="mt-1 text-sm text-muted">{kcalTarget ? `de ${kcalTarget} kcal` : "kcal"}</div>
-              {kcalTarget ? (
-                <div className={`mt-2 text-sm font-semibold ${diff < 0 ? "text-over" : "text-brand"}`}>
-                  {diff < 0 ? `${-diff} kcal acima da meta` : `Faltam ${diff} kcal`}
+              {d.hideKcal ? (
+                <div>
+                  <p className="text-sm text-muted">As calorias estão escondidas.</p>
+                  <Link href="/profile" className="btn-plain">Mostrar no Perfil</Link>
                 </div>
-              ) : null}
+              ) : (
+                <>
+                  <div className="figure text-[3.5rem] font-bold leading-none tracking-tight"><CountUp value={total.kcal} /></div>
+                  <div className="mt-1 text-sm text-muted">{kcalTarget ? `de ${kcalTarget} kcal` : "kcal"}</div>
+                  {kcalTarget ? (
+                    <div className={`mt-2 text-sm font-semibold ${diff < 0 ? "text-over" : "text-brand"}`}>
+                      {diff < 0 ? `${-diff} kcal acima da meta` : `Faltam ${diff} kcal`}
+                    </div>
+                  ) : null}
+                </>
+              )}
             </div>
             <div className="relative w-[46%] max-w-48 shrink-0">
               <div className="glow pointer-events-none absolute -inset-4" aria-hidden />
@@ -85,12 +98,14 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
               <Bowl key={date} kcal={total.kcal} target={kcalTarget} protein={total.protein} carbs={total.carbs} fat={total.fat} />
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-3">
-            <MacroRow label="Proteína" value={total.protein} target={profile?.proteinTarget} color="bg-protein" />
-            <MacroRow label="Carbo" value={total.carbs} target={profile?.carbTarget} color="bg-carbs" />
-            <MacroRow label="Gordura" value={total.fat} target={profile?.fatTarget} color="bg-fat" />
-          </div>
-          {!kcalTarget && (
+          {!d.hideGrams && (
+            <div className="grid grid-cols-3 gap-3">
+              <MacroRow label="Proteína" value={total.protein} target={profile?.proteinTarget} color="bg-protein" />
+              <MacroRow label="Carbo" value={total.carbs} target={profile?.carbTarget} color="bg-carbs" />
+              <MacroRow label="Gordura" value={total.fat} target={profile?.fatTarget} color="bg-fat" />
+            </div>
+          )}
+          {!kcalTarget && !d.hideKcal && (
             <div className="border-t border-border pt-2">
               <p className="text-sm text-muted">Sem meta de calorias, a tigela não sabe quando está cheia.</p>
               <Link href="/profile" className="btn-plain">Definir meta no Perfil</Link>
@@ -124,23 +139,47 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
           </section>
         ) : (
           plan.meals.map((meal) => {
-            const doneCount = meal.items.filter((it) => byItem.has(it.id)).length;
+            const marked = meal.items.filter((it) => byItem.has(it.id)).length;
+            const allMarked = meal.items.length > 0 && marked === meal.items.length;
             return (
               <section key={meal.id}>
-                <div className="mb-2 flex items-baseline justify-between gap-3 px-4">
-                  <h2 className="section-title">{meal.name}{meal.time && <span className="ml-2 text-sm font-normal text-muted">{meal.time.slice(0, 5)}</span>}</h2>
-                  {meal.items.length > 0 && <span className="figure text-xs text-muted">{doneCount} de {meal.items.length}</span>}
+                <div className="mb-2 px-4">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <h2 className="section-title">{meal.name}{meal.time && <span className="ml-2 text-sm font-normal text-muted">{meal.time.slice(0, 5)}</span>}</h2>
+                    <span className="figure text-xs text-muted">{marked} de {meal.items.length}</span>
+                  </div>
+                  {meal.items.length > 0 && (
+                    <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                      <form action={allMarked ? undoMeal.bind(null, date, meal.id) : markMealDone.bind(null, date, meal.id)}>
+                        <SubmitButton
+                          className="btn-ghost !min-h-9 !px-3 !text-xs"
+                          label={allMarked ? `Desfazer as marcações de ${meal.name}` : `Marcar a refeição inteira: ${meal.name}`}
+                        >
+                          {allMarked ? <RotateCcw size={15} aria-hidden /> : <Check size={15} aria-hidden />}
+                          {allMarked ? "Desfazer" : "Fiz a refeição"}
+                        </SubmitButton>
+                      </form>
+                      {!allMarked && (
+                        <form action={markMealSkipped.bind(null, date, meal.id)}>
+                          <SubmitButton className="btn-plain !min-h-9 !text-xs" label={`Pular a refeição inteira: ${meal.name}`}>
+                            <Minus size={15} aria-hidden />Pulei
+                          </SubmitButton>
+                        </form>
+                      )}
+                    </div>
+                  )}
                 </div>
                 <ul className="card divide-y divide-border !py-1">
                   {meal.items.map((it) => {
                     const l = byItem.get(it.id);
+                    const sub = l?.status === "substituted" ? portionText(l.quantity, "g", l.kcal, d) : "";
                     return (
                       <MealItem
                         key={it.id}
                         name={it.description}
-                        detail={`${Number(it.quantity)} ${it.unit} · ${Math.round(Number(it.kcal))} kcal`}
+                        detail={portionText(it.quantity, it.unit, it.kcal, d)}
                         status={l?.status ?? null}
-                        note={l?.status === "substituted" ? `Substituído por: ${l.description} (${l.quantity} g · ${Math.round(l.kcal)} kcal)` : undefined}
+                        note={l?.status === "substituted" ? `Substituído por: ${l.description}${sub ? ` (${sub})` : ""}` : undefined}
                         done={markDone.bind(null, date, it.id)}
                         skip={markSkipped.bind(null, date, it.id)}
                         undo={undoItem.bind(null, date, it.id)}
@@ -160,21 +199,24 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
           <div className="card !py-1">
             {extras.length === 0 && <p className="border-b border-border py-3 text-sm text-muted">Nada fora do plano.</p>}
             <ul className="divide-y divide-border">
-              {extras.map((l) => (
-                <li key={l.id} className="flex items-center justify-between gap-2 py-2">
-                  <div className="min-w-0">{l.description}<div className="text-xs text-muted">{l.mealType} · {l.quantity} g · {Math.round(l.kcal)} kcal</div></div>
-                  <form action={removeLog.bind(null, l.id)}>
-                    <SubmitButton className="icon-btn -mr-2" label={`Remover ${l.description}`}><X size={20} aria-hidden /></SubmitButton>
-                  </form>
-                </li>
-              ))}
+              {extras.map((l) => {
+                const p = portionText(l.quantity, "g", l.kcal, d);
+                return (
+                  <li key={l.id} className="flex items-center justify-between gap-2 py-2">
+                    <div className="min-w-0">{l.description}<div className="text-xs text-muted">{l.mealType}{p ? ` · ${p}` : ""}</div></div>
+                    <form action={removeLog.bind(null, l.id)}>
+                      <SubmitButton className="icon-btn -mr-2" label={`Remover ${l.description}`}><X size={20} aria-hidden /></SubmitButton>
+                    </form>
+                  </li>
+                );
+              })}
             </ul>
             <details className={extras.length > 0 ? "border-t border-border" : ""}>
               <summary className="btn-plain flex w-full">
                 <Plus size={20} aria-hidden />Adicionar alimento extra<ChevronDown size={16} className="summary-chevron ml-auto text-muted" aria-hidden />
               </summary>
               <div className="pb-3 pt-1">
-                <FoodPicker action={addExtraItem.bind(null, date)}>
+                <FoodPicker action={addExtraItem.bind(null, date)} hideKcal={d.hideKcal}>
                   <label className="field-label">Refeição (opcional)<input className="input" name="mealType" placeholder="Ex.: Lanche" /></label>
                 </FoodPicker>
               </div>

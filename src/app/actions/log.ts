@@ -24,6 +24,25 @@ export async function undoItem(date: string, itemId: string) {
   touch();
 }
 
+/** Marca a refeição inteira (atalho de "fiz essa refeição"). */
+export async function markMealDone(date: string, mealId: string) {
+  const u = await requireUser();
+  await log.markMealDone(u.id, dateSchema.parse(date), uuid.parse(mealId));
+  touch();
+}
+
+export async function markMealSkipped(date: string, mealId: string) {
+  const u = await requireUser();
+  await log.markMealSkipped(u.id, dateSchema.parse(date), uuid.parse(mealId));
+  touch();
+}
+
+export async function undoMeal(date: string, mealId: string) {
+  const u = await requireUser();
+  await log.undoMeal(u.id, dateSchema.parse(date), uuid.parse(mealId));
+  touch();
+}
+
 export async function substituteItem(date: string, itemId: string, fd: FormData) {
   const u = await requireUser();
   const f = await resolveFoodInput(u.id, fd);

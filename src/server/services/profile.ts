@@ -11,6 +11,7 @@ export type ProfileInput = {
   weightKg: number | null; heightCm: number | null; goal: string | null;
   kcalTarget: number | null; proteinTarget: number | null; carbTarget: number | null; fatTarget: number | null;
   waterTargetMl: number | null;
+  hideKcal: boolean; hideGrams: boolean;
 };
 
 export async function upsertProfile(userId: string, d: ProfileInput) {
@@ -19,8 +20,17 @@ export async function upsertProfile(userId: string, d: ProfileInput) {
     heightCm: d.heightCm, goal: d.goal,
     kcalTarget: d.kcalTarget, proteinTarget: d.proteinTarget, carbTarget: d.carbTarget, fatTarget: d.fatTarget,
     waterTargetMl: d.waterTargetMl ?? 2000,
+    hideKcal: d.hideKcal, hideGrams: d.hideGrams,
   };
   await db.insert(profiles).values({ userId, ...values }).onConflictDoUpdate({ target: profiles.userId, set: values });
+}
+
+/** Só as preferências de exibição: não mexe nas metas nem no peso. */
+export async function setDisplayPrefs(userId: string, prefs: { hideKcal: boolean; hideGrams: boolean }) {
+  await db
+    .insert(profiles)
+    .values({ userId, ...prefs })
+    .onConflictDoUpdate({ target: profiles.userId, set: prefs });
 }
 
 export async function setWeight(userId: string, date: string, weightKg: number) {

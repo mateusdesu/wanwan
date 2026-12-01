@@ -2,6 +2,8 @@ import Link from "next/link";
 import { ChevronDown, FileSpreadsheet, Info, Plus, X } from "lucide-react";
 import { requireUser } from "@/server/session";
 import { getPlan, listPlans } from "@/server/services/plan";
+import { getProfile } from "@/server/services/profile";
+import { displayOf, macrosText, portionText } from "@/lib/display";
 import { FoodPicker } from "@/components/food-picker";
 import { SubmitButton } from "@/components/ui";
 import { ConfirmButton } from "@/components/confirm-button";
@@ -14,9 +16,10 @@ export const metadata = { title: "Plano" };
 export default async function PlanPage({ searchParams }: PageProps<"/plan">) {
   const user = await requireUser();
   const imported = (await searchParams).imported;
-  const plans = await listPlans(user.id);
+  const [plans, profile] = await Promise.all([listPlans(user.id), getProfile(user.id)]);
   const current = plans.find((p) => p.active) ?? plans[0];
   const plan = current ? await getPlan(user.id, current.id) : null;
+  const d = displayOf(profile);
 
   return (
     <div className="space-y-6">
@@ -87,28 +90,32 @@ export default async function PlanPage({ searchParams }: PageProps<"/plan">) {
               <section key={m.id}>
                 <div className="mb-2 flex items-baseline justify-between gap-3 px-4">
                   <h2 className="section-title">{m.name}{m.time && <span className="ml-2 text-sm font-normal text-muted">{m.time.slice(0, 5)}</span>}</h2>
-                  <span className="figure text-xs text-muted">{Math.round(t.kcal)} kcal</span>
+                  {!d.hideKcal && <span className="figure text-xs text-muted">{Math.round(t.kcal)} kcal</span>}
                 </div>
                 <div className="card !py-1">
                   <ul className="divide-y divide-border">
-                    {m.items.map((i) => (
-                      <li key={i.id} className="flex items-center justify-between gap-2 py-2">
-                        <div className="min-w-0">
-                          {i.description}
-                          <div className="text-xs text-muted">{Number(i.quantity)} {i.unit} · {Math.round(Number(i.kcal))} kcal</div>
-                          <div className="text-xs text-muted">Prot. {Math.round(Number(i.protein))} g · Carb. {Math.round(Number(i.carbs))} g · Gord. {Math.round(Number(i.fat))} g</div>
-                        </div>
-                        <form action={deleteItemAction.bind(null, i.id)}>
-                          <SubmitButton className="icon-btn -mr-2" label={`Remover ${i.description}`}><X size={20} aria-hidden /></SubmitButton>
-                        </form>
-                      </li>
-                    ))}
+                    {m.items.map((i) => {
+                      const detail = portionText(i.quantity, i.unit, i.kcal, d);
+                      const macros = macrosText({ protein: i.protein, carbs: i.carbs, fat: i.fat }, d);
+                      return (
+                        <li key={i.id} className="flex items-center justify-between gap-2 py-2">
+                          <div className="min-w-0">
+                            {i.description}
+                            {detail && <div className="text-xs text-muted">{detail}</div>}
+                            {macros && <div className="text-xs text-muted">{macros}</div>}
+                          </div>
+                          <form action={deleteItemAction.bind(null, i.id)}>
+                            <SubmitButton className="icon-btn -mr-2" label={`Remover ${i.description}`}><X size={20} aria-hidden /></SubmitButton>
+                          </form>
+                        </li>
+                      );
+                    })}
                   </ul>
                   <details className={m.items.length > 0 ? "border-t border-border" : ""}>
                     <summary className="btn-plain flex w-full">
                       <Plus size={20} aria-hidden />Adicionar item<ChevronDown size={16} className="summary-chevron ml-auto text-muted" aria-hidden />
                     </summary>
-                    <div className="pb-3 pt-1"><FoodPicker action={addItemAction.bind(null, m.id)} /></div>
+                    <div className="pb-3 pt-1"><FoodPicker action={addItemAction.bind(null, m.id)} hideKcal={d.hideKcal} /></div>
                   </details>
                   <div className="border-t border-border">
                     <ConfirmButton

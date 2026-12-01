@@ -1,6 +1,7 @@
 import { pageContext } from "@/server/context";
 import { loadRange } from "@/server/services/stats";
 import { addDays, formatBR, weekdayLabel } from "@/lib/dates";
+import { displayOf } from "@/lib/display";
 import { CountUp, DateNav, MacroRow, ProgressBar } from "@/components/ui";
 
 export const metadata = { title: "Resumo do dia" };
@@ -9,6 +10,7 @@ export default async function DayDashboard({ searchParams }: PageProps<"/dashboa
   const { user, today, date } = await pageContext(searchParams);
   const { plan, logs, profile, summaries, water } = await loadRange(user.id, [date], today);
   const s = summaries[0];
+  const d = displayOf(profile);
   const byItem = new Map(logs.filter((l) => l.planItemId).map((l) => [l.planItemId!, l]));
   const kcalT = profile?.kcalTarget ?? null;
   const waterMl = water.get(date) ?? 0;
@@ -18,20 +20,24 @@ export default async function DayDashboard({ searchParams }: PageProps<"/dashboa
     <div className="space-y-4 lg:columns-2 lg:gap-6 lg:space-y-0 lg:[&>*]:mb-6 [&>*]:break-inside-avoid">
       <div className="lg:[column-span:all]"><DateNav base="/dashboard/day" prev={addDays(date, -1)} next={addDays(date, 1)} label={`${weekdayLabel(date)}, ${formatBR(date)}`} /></div>
 
-      <section className="card space-y-3">
-        <div className="flex items-end justify-between gap-3">
-          <div><div className="figure text-4xl font-bold"><CountUp value={s.macros.kcal} /></div><div className="text-xs text-muted">kcal consumidas{kcalT ? ` · meta ${kcalT}` : ""}</div></div>
-          {kcalT ? <div className="text-right"><div className="figure font-semibold">{Math.round((s.macros.kcal / kcalT) * 100)}%</div><div className="text-xs text-muted">da meta</div></div> : null}
-        </div>
-        <ProgressBar value={s.macros.kcal} max={kcalT} label="Calorias" />
-      </section>
+      {!d.hideKcal && (
+        <section className="card space-y-3">
+          <div className="flex items-end justify-between gap-3">
+            <div><div className="figure text-4xl font-bold"><CountUp value={s.macros.kcal} /></div><div className="text-xs text-muted">kcal consumidas{kcalT ? ` · meta ${kcalT}` : ""}</div></div>
+            {kcalT ? <div className="text-right"><div className="figure font-semibold">{Math.round((s.macros.kcal / kcalT) * 100)}%</div><div className="text-xs text-muted">da meta</div></div> : null}
+          </div>
+          <ProgressBar value={s.macros.kcal} max={kcalT} label="Calorias" />
+        </section>
+      )}
 
-      <section className="card space-y-4">
-        <h2 className="section-title">Macros</h2>
-        <MacroRow label="Proteína" value={s.macros.protein} target={profile?.proteinTarget} color="bg-protein" />
-        <MacroRow label="Carboidrato" value={s.macros.carbs} target={profile?.carbTarget} color="bg-carbs" />
-        <MacroRow label="Gordura" value={s.macros.fat} target={profile?.fatTarget} color="bg-fat" />
-      </section>
+      {!d.hideGrams && (
+        <section className="card space-y-4">
+          <h2 className="section-title">Macros</h2>
+          <MacroRow label="Proteína" value={s.macros.protein} target={profile?.proteinTarget} color="bg-protein" />
+          <MacroRow label="Carboidrato" value={s.macros.carbs} target={profile?.carbTarget} color="bg-carbs" />
+          <MacroRow label="Gordura" value={s.macros.fat} target={profile?.fatTarget} color="bg-fat" />
+        </section>
+      )}
 
       <section className="card space-y-3">
         <div className="flex items-baseline justify-between gap-3"><h2 className="section-title">Aderência ao plano</h2><span className="figure section-title">{s.adherence === null ? "—" : `${s.adherence}%`}</span></div>

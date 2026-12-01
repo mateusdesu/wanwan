@@ -49,7 +49,7 @@ export function MealItem({
         </form>
         <div className="min-w-0 flex-1 pl-1">
           <div className={status === "skipped" ? "text-muted line-through" : ""}>{name}</div>
-          <div className="text-xs text-muted">{detail}</div>
+          {detail && <div className="text-xs text-muted">{detail}</div>}
           {note && <div className="text-xs font-medium text-warn">{note}</div>}
           {status === "skipped" && <div className="text-xs font-medium text-muted">Pulado</div>}
           {status === "planned_done" && <span className="sr-only">Comido</span>}

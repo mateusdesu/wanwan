@@ -1,4 +1,4 @@
-import { and, eq, gte, lte, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { db } from "../db";
 import { foodLogs, planItems, planMeals, mealPlans, waterLogs } from "../db/schema";
 import { num } from "@/lib/nutrition";
@@ -62,6 +62,58 @@ export async function substitutePlanItem(
 
 export async function undoPlanItem(userId: string, date: string, itemId: string) {
   await db.delete(foodLogs).where(and(eq(foodLogs.userId, userId), eq(foodLogs.date, date), eq(foodLogs.planItemId, itemId)));
+}
+
+// ---------- refeição inteira ----------
+
+/** Itens do plano de uma refeição, só se ela for do usuário. */
+async function mealItems(userId: string, mealId: string) {
+  const [row] = await db
+    .select({ meal: planMeals })
+    .from(planMeals)
+    .innerJoin(mealPlans, eq(planMeals.planId, mealPlans.id))
+    .where(and(eq(planMeals.id, mealId), eq(mealPlans.userId, userId)))
+    .limit(1);
+  if (!row) throw new Error("Refeição não encontrada");
+  const items = await db.select().from(planItems).where(eq(planItems.planMealId, mealId));
+  return { meal: row.meal, items };
+}
+
+/**
+ * Marca a refeição inteira. É o atalho de quem só quer dizer "fiz essa refeição".
+ * Substituições já registradas são mantidas: elas já contam como cumpridas e
+ * trocá-las por "feito" apagaria a informação de que a pessoa comeu outra coisa.
+ */
+export async function markMealDone(userId: string, date: string, mealId: string) {
+  const { meal, items } = await mealItems(userId, mealId);
+  const existing = items.length
+    ? await db.select().from(foodLogs).where(and(eq(foodLogs.userId, userId), eq(foodLogs.date, date), inArray(foodLogs.planItemId, items.map((i) => i.id))))
+    : [];
+  const byItem = new Map(existing.map((l) => [l.planItemId, l]));
+  for (const it of items) {
+    if (byItem.get(it.id)?.status === "substituted") continue;
+    await upsertPlanLog(userId, date, it.id, {
+      status: "planned_done", mealType: meal.name, description: it.description, quantity: num(it.quantity), foodId: it.foodId,
+      kcal: num(it.kcal), protein: num(it.protein), carbs: num(it.carbs), fat: num(it.fat),
+    });
+  }
+}
+
+/** Pulei a refeição inteira. Sobrescreve o que estava marcado: é uma ação explícita. */
+export async function markMealSkipped(userId: string, date: string, mealId: string) {
+  const { meal, items } = await mealItems(userId, mealId);
+  for (const it of items) {
+    await upsertPlanLog(userId, date, it.id, {
+      status: "skipped", mealType: meal.name, description: it.description, quantity: 0, foodId: it.foodId, kcal: 0, protein: 0, carbs: 0, fat: 0,
+    });
+  }
+}
+
+/** Desfaz a refeição inteira: apaga as marcações dos itens do plano naquele dia. */
+export async function undoMeal(userId: string, date: string, mealId: string) {
+  const { items } = await mealItems(userId, mealId);
+  if (!items.length) return;
+  await db.delete(foodLogs).where(and(eq(foodLogs.userId, userId), eq(foodLogs.date, date), inArray(foodLogs.planItemId, items.map((i) => i.id))));
 }
 
 export async function addExtra(

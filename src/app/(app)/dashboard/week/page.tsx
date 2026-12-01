@@ -2,6 +2,7 @@ import { pageContext } from "@/server/context";
 import { loadRange } from "@/server/services/stats";
 import { addDays, formatBR, weekRange, weekdayLabel } from "@/lib/dates";
 import { averageAdherence, averageMacros, bestWorstDay } from "@/lib/stats";
+import { displayOf } from "@/lib/display";
 import { DateNav, ProgressBar } from "@/components/ui";
 
 export const metadata = { title: "Resumo da semana" };
@@ -19,6 +20,7 @@ export default async function WeekDashboard({ searchParams }: PageProps<"/dashbo
   const { user, today, date } = await pageContext(searchParams);
   const w = weekRange(date);
   const { profile, summaries } = await loadRange(user.id, w.days, today);
+  const d = displayOf(profile);
   const avg = averageMacros(summaries);
   const adh = averageAdherence(summaries);
   const { best, worst } = bestWorstDay(summaries);
@@ -37,6 +39,7 @@ export default async function WeekDashboard({ searchParams }: PageProps<"/dashbo
         <DateNav base="/dashboard/week" prev={addDays(w.start, -7)} next={addDays(w.start, 7)} label={`${formatBR(w.start).slice(0, 5)} – ${formatBR(w.end).slice(0, 5)}`} />
       </div>
 
+      {!d.hideKcal && (
       <section className="card space-y-3 lg:col-span-2">
         <h2 className="section-title">Calorias por dia</h2>
         {target > 0 && <p className="text-xs text-muted">Linha tracejada: meta de {target} kcal. ▲ marca os dias acima dela.</p>}
@@ -58,14 +61,16 @@ export default async function WeekDashboard({ searchParams }: PageProps<"/dashbo
         </div>
         <div className="flex gap-1.5 lg:gap-4" aria-hidden>{summaries.map((s) => <span key={s.date} className="flex-1 text-center text-2xs text-muted lg:text-xs">{weekdayLabel(s.date)}</span>)}</div>
       </section>
+      )}
 
       <dl className="card divide-y divide-border !py-1">
         <Stat label="Aderência média" value={adh === null ? "—" : `${adh}%`} />
-        <Stat label="Média por dia" value={`${Math.round(avg.kcal)} kcal`} />
+        {!d.hideKcal && <Stat label="Média por dia" value={`${Math.round(avg.kcal)} kcal`} />}
         <Stat label="Melhor dia" value={best ? `${weekdayLabel(best.date)} · ${best.adherence}%` : "—"} />
         <Stat label="Pior dia" value={worst ? `${weekdayLabel(worst.date)} · ${worst.adherence}%` : "—"} />
       </dl>
 
+      {!d.hideGrams && (
       <section className="card space-y-3">
         <h2 className="section-title">Média de macros</h2>
         <dl className="grid grid-cols-3 gap-3">
@@ -77,6 +82,7 @@ export default async function WeekDashboard({ searchParams }: PageProps<"/dashbo
           ))}
         </dl>
       </section>
+      )}
 
       <section className="card space-y-3 lg:col-span-2">
         <h2 className="section-title">Aderência por dia</h2>

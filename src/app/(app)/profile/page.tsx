@@ -19,6 +19,7 @@ export default async function ProfilePage({ searchParams }: PageProps<"/profile"
       <ProfileForm profile={profile ? {
         weightKg: profile.weightKg, heightCm: profile.heightCm, goal: profile.goal, kcalTarget: profile.kcalTarget,
         proteinTarget: profile.proteinTarget, carbTarget: profile.carbTarget, fatTarget: profile.fatTarget, waterTargetMl: profile.waterTargetMl,
+        hideKcal: profile.hideKcal, hideGrams: profile.hideGrams,
       } : null} />
       <DangerZone />
     </div>
