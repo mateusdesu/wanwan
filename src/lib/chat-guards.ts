@@ -57,13 +57,15 @@ export function isGarbledReply(text: string): boolean {
   if (!t) return false;
   if (/�/.test(t)) return true;
   // CJK, cirílico, árabe, hebraico, tailandês, devanágari etc. (emoji e acentos latinos ficam de fora)
-  if (/[Ͱ-ϿЀ-ӿ֐-ۿऀ-෿฀-໿぀-ヿ㐀-鿿가-힯]/.test(t)) return true;
+  // μ (micro, "2,4 μg") e Ω (ohm) são símbolos legítimos e ficam de fora
+  if (/[Ͱ-ϿЀ-ӿ֐-ۿऀ-෿฀-໿぀-ヿ㐀-鿿가-힯]/.test(t.replace(/[μµΩ]/g, ""))) return true;
   // pontuação com espaço antes, vinda de palavra cortada ("Leswi ?")
-  if (/[\p{L}\d]\s+[?!](?!\w)/u.test(t) && !/\n[-*] /.test(t)) return true;
+  // (fechos comuns como "Tudo bem ?" e listas não contam)
+  if (/[\p{L}\d]\s+[?!](?!\w)/u.test(t) && !/\n[-*] /.test(t) && !/\b(bem|certo|ok|né|combinado|beleza)\s+[?!]/iu.test(t)) return true;
   // mesma palavra 4+ vezes seguidas
   if (/\b(\p{L}{2,})(?:\s+\1\b){3,}/iu.test(t)) return true;
-  // mesma frase (12+ caracteres) repetida
-  const sentences = t.split(/(?<=[.!?])\s+|\n+/).map((s) => norm(s).replace(/[^a-z0-9 ]/g, "").trim()).filter((s) => s.length >= 12);
+  // mesma frase (12+ caracteres) repetida em prosa; linhas de lista ("- Banana, 90 g") podem repetir
+  const sentences = t.split(/(?<=[.!?])\s+|\n+/).filter((s) => !/^\s*(?:[-*•]|\d+[.)])\s/.test(s)).map((s) => norm(s).replace(/[^a-z0-9 ]/g, "").trim()).filter((s) => s.length >= 12);
   if (new Set(sentences).size < sentences.length) return true;
   return false;
 }

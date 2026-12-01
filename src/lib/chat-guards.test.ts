@@ -51,5 +51,9 @@ describe("isGarbledReply", () => {
     expect(isGarbledReply("Hoje você comeu:\n- arroz\n- feijão\n- frango")).toBe(false);
     expect(isGarbledReply("Você tem 3 opções! Qual escolheu?")).toBe(false);
     expect(isGarbledReply("")).toBe(false);
+    expect(isGarbledReply("Você comeu:\n- Banana, 90 g, 80 kcal\n- Banana, 90 g, 80 kcal\nTotal: 160 kcal.")).toBe(false);
+    expect(isGarbledReply("A vitamina B12 tem 2,4 μg por porção.")).toBe(false);
+    expect(isGarbledReply("Resistência de 100 Ω no circuito.")).toBe(false);
+    expect(isGarbledReply("Tudo bem ?")).toBe(false);
   });
 });
