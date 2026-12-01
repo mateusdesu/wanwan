@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { chatKey } from "@/lib/chat-storage";
+import { chatKey, clearChatHistory } from "@/lib/chat-storage";
 import { ArrowUp, ArrowUpLeft, CalendarCheck, Check, Droplet, SquarePen, Trash2 } from "lucide-react";
 
 type Action = { kind: "logged" | "plan" | "water" | "removed"; text: string };
@@ -83,7 +83,7 @@ export function ChatClient({ persona = false, userId }: { persona?: boolean; use
         signal: ctl.signal,
       });
       if (stale()) return;
-      if (res.status === 401) return router.replace("/login");
+      if (res.status === 401) { restored.current = false; clearChatHistory(); setMessages([]); return router.replace("/login"); } // sessão expirada: a conversa não pode reaparecer depois
       const data = (await res.json().catch(() => ({}))) as { reply?: string; actions?: Action[]; error?: string };
       if (stale()) return;
       if (!res.ok || !data.reply) {
