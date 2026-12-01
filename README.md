@@ -2,6 +2,8 @@
 
 PWA de acompanhamento de plano alimentar: monte ou importe seu plano, registre o que come (por toque ou conversando com a IA) e acompanhe calorias, macros, água, peso e aderência.
 
+> **Status:** projeto pessoal, em desenvolvimento e sem fins comerciais. Ainda não está hospedado/publicado; este repositório é público apenas como código. Não há coleta de dados de usuários em produção. Se você hospedar o app, você será o controlador dos dados.
+
 [![CI](https://github.com/mateusdesu/wanwan/actions/workflows/ci.yml/badge.svg)](https://github.com/mateusdesu/wanwan/actions/workflows/ci.yml)
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
 ![React 19](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)
@@ -27,7 +29,7 @@ PWA de acompanhamento de plano alimentar: monte ou importe seu plano, registre o
 - **IA que age, com limites.** O chat é um agente com *tool calling*: registra alimentos, marca e substitui itens do plano, anota água e consulta o histórico. O modelo só enxerga referências curtas (`F1`, `P3`, `L2`), que o servidor converte em ids reais dentro daquela requisição.
 - **Trava anti-alucinação.** Se o modelo afirma ou promete uma alteração sem ter chamado a ferramenta, o servidor reforça o pedido uma vez. Se ainda assim nada for executado, avisa que **nada foi alterado**. As confirmações na interface vêm do resultado real das ferramentas, não do texto do modelo.
 - **Determinístico antes da IA.** A importação de planilha tenta primeiro um parser por colunas (PT/EN, vírgula decimal, células mescladas). A IA só entra quando ele falha, e os valores seguem a prioridade **planilha → TACO → estimativa**.
-- **Privacidade.** Chamadas à OpenRouter exigem *Zero Data Retention* (`provider.zdr`) e `data_collection: "deny"`. O histórico do chat fica só no `sessionStorage`. Há exportação e exclusão de conta (LGPD).
+- **Privacidade.** Chamadas à OpenRouter exigem *Zero Data Retention* (`provider.zdr`) e `data_collection: "deny"`. O histórico do chat fica só no `sessionStorage`. O cadastro exige o aceite de uma **versão** do texto de consentimento (quem aceitou uma versão antiga vê a tela de novo). Há exportação e exclusão de conta (LGPD). A página `/privacidade` ainda é um **rascunho** com revisão jurídica pendente.
 - **Custo sob controle.** Cota diária por usuário e registro de tokens e custo de cada uso.
 - **Números sob o controle da pessoa.** Calorias e gramas podem ser escondidas no Perfil. A preferência vale nas telas renderizadas no servidor **e** no chat: o modelo recebe os dados sem os números que a pessoa escolheu não ver, então não tem como repeti-los.
 - **Um companheiro, não um cobrador.** O chat tem persona própria (o Wanwan) e regras explícitas de tom: nada de "acima da meta", culpa, elogio a comer pouco ou promessa de emagrecimento. Quando o provedor recusa um pedido de compensação, o app devolve uma resposta de acolhimento aprovada pela nutrição, em português. As heurísticas de intenção (pedido × pergunta, porção repetida, escolha de opção) vivem em `src/lib/chat-intent.ts`, com testes no CI.
@@ -142,6 +144,13 @@ Outros comandos: `bun run build`, `bun run lint` e `bun run db:studio`.
 - 🔔 Lembretes por push
 - 🔑 Botão de login com Google
 - 📧 Verificação de e-mail
+
+## Documentação
+
+- [`IDEIAS.md`](IDEIAS.md) — ideias e backlog de produto, com o que já foi feito e o que falta.
+- [`PLANO-MIGRACAO.md`](PLANO-MIGRACAO.md) — plano futuro de migração para Cloudflare + Capacitor; **não iniciado**.
+- [`CLAUDE.md`](CLAUDE.md) — guia de arquitetura e invariantes para quem (pessoa ou agente) mexe no código.
+- [`docs/consentimento/`](docs/consentimento/) — texto de cada versão do consentimento aceito.
 
 ## Fonte dos dados (TACO)
 
