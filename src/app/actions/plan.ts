@@ -57,7 +57,14 @@ export async function deleteMealAction(mealId: string) {
 export async function addItemAction(mealId: string, fd: FormData) {
   const u = await requireUser();
   const f = await resolveFoodInput(u.id, fd);
-  await plan.addItem(u.id, uuid.parse(mealId), f);
+  await plan.addItem(u.id, uuid.parse(mealId), f, String(fd.get("option") ?? ""));
+  touch();
+}
+
+/** Move um item do plano para uma opção (string vazia tira da opção). */
+export async function setItemOptionAction(itemId: string, fd: FormData) {
+  const u = await requireUser();
+  await plan.setItemOption(u.id, uuid.parse(itemId), String(fd.get("option") ?? ""));
   touch();
 }
 

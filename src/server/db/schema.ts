@@ -107,6 +107,9 @@ export const planItems = pgTable("plan_items", {
   description: text("description").notNull(),
   quantity: numeric("quantity", { precision: 8, scale: 2 }).notNull(),
   unit: text("unit").notNull().default("g"),
+  // planos da nutri costumam oferecer opções para a mesma refeição ("Opção 1", "Opção 2")
+  optionLabel: text("option_label"),
+  optionPosition: integer("option_position").notNull().default(0),
   kcal: numeric("kcal", { precision: 8, scale: 2 }).notNull().default("0"),
   protein: numeric("protein", { precision: 8, scale: 2 }).notNull().default("0"),
   carbs: numeric("carbs", { precision: 8, scale: 2 }).notNull().default("0"),

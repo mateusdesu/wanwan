@@ -21,12 +21,16 @@ export type DaySummary = {
  * Aderência = itens do plano comidos (conforme ou substituídos) / itens do plano.
  * Itens "pulados" contam como não cumpridos. Extras não contam para aderência, só para kcal.
  */
-export function summarizeDay(date: DateStr, logs: LogLike[], plannedCount: number): DaySummary {
+export function summarizeDay(date: DateStr, logs: LogLike[], planned: number | Set<string>): DaySummary {
+  const plannedIds = planned instanceof Set ? planned : null;
   const dayLogs = logs.filter((l) => l.date === date);
   const counted = dayLogs.filter((l) => l.status !== "skipped");
   const macros = sumMacros(counted);
-  const done = dayLogs.filter((l) => l.status === "planned_done" || l.status === "substituted").length;
-  const resolved = dayLogs.filter((l) => l.planItemId && l.status !== "extra").length;
+  // com opções no plano, só os itens da opção do dia entram na conta da aderência
+  const relevant = plannedIds ? dayLogs.filter((l) => !!l.planItemId && plannedIds.has(l.planItemId)) : dayLogs;
+  const done = relevant.filter((l) => l.status === "planned_done" || l.status === "substituted").length;
+  const resolved = relevant.filter((l) => l.planItemId && l.status !== "extra").length;
+  const plannedCount = plannedIds ? plannedIds.size : typeof planned === "number" ? planned : 0;
   return {
     date,
     macros,
@@ -38,8 +42,11 @@ export function summarizeDay(date: DateStr, logs: LogLike[], plannedCount: numbe
   };
 }
 
-export function summarizeRange(days: DateStr[], logs: LogLike[], plannedCount: number, today: DateStr): DaySummary[] {
-  return days.map((d) => (d > today ? { ...summarizeDay(d, [], plannedCount), adherence: null } : summarizeDay(d, logs, plannedCount)));
+export function summarizeRange(
+  days: DateStr[], logs: LogLike[], planned: number | ((date: DateStr) => number | Set<string>), today: DateStr,
+): DaySummary[] {
+  const plannedFor = typeof planned === "function" ? planned : () => planned;
+  return days.map((d) => (d > today ? { ...summarizeDay(d, [], plannedFor(d)), adherence: null } : summarizeDay(d, logs, plannedFor(d))));
 }
 
 /** Média de macros considerando só dias com registro. */

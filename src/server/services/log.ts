@@ -116,6 +116,32 @@ export async function undoMeal(userId: string, date: string, mealId: string) {
   await db.delete(foodLogs).where(and(eq(foodLogs.userId, userId), eq(foodLogs.date, date), inArray(foodLogs.planItemId, items.map((i) => i.id))));
 }
 
+/** Itens de uma opção ("Opção 1") da refeição. */
+const inOption = <T extends { optionLabel: string | null }>(items: T[], label: string) =>
+  items.filter((i) => (i.optionLabel ?? "").trim() === label.trim());
+
+/**
+ * Marca uma opção da refeição como comida. As outras opções ficam intocadas: no
+ * cálculo do dia vale a opção usada, então comer a opção 2 não "deve" a 1.
+ */
+export async function markOptionDone(userId: string, date: string, mealId: string, label: string) {
+  const { meal, items } = await mealItems(userId, mealId);
+  for (const it of inOption(items, label)) {
+    await upsertPlanLog(userId, date, it.id, {
+      status: "planned_done", mealType: meal.name, description: it.description, quantity: num(it.quantity), foodId: it.foodId,
+      kcal: num(it.kcal), protein: num(it.protein), carbs: num(it.carbs), fat: num(it.fat),
+    });
+  }
+}
+
+/** Desfaz só as marcações daquela opção. */
+export async function undoOption(userId: string, date: string, mealId: string, label: string) {
+  const { items } = await mealItems(userId, mealId);
+  const ids = inOption(items, label).map((i) => i.id);
+  if (!ids.length) return;
+  await db.delete(foodLogs).where(and(eq(foodLogs.userId, userId), eq(foodLogs.date, date), inArray(foodLogs.planItemId, ids)));
+}
+
 export async function addExtra(
   userId: string, date: string, mealType: string, d: { description: string; quantity: number; foodId: string | null } & LogMacros,
 ) {

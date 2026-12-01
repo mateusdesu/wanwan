@@ -30,6 +30,7 @@ PWA de acompanhamento de plano alimentar: monte ou importe seu plano, registre o
 - **Privacidade.** Chamadas à OpenRouter exigem *Zero Data Retention* (`provider.zdr`) e `data_collection: "deny"`. O histórico do chat fica só no `sessionStorage`. Há exportação e exclusão de conta (LGPD).
 - **Custo sob controle.** Cota diária por usuário e registro de tokens e custo de cada uso.
 - **Números sob o controle da pessoa.** Calorias e gramas podem ser escondidas no Perfil. A preferência vale nas telas renderizadas no servidor **e** no chat: o modelo recebe os dados sem os números que a pessoa escolheu não ver, então não tem como repeti-los.
+- **Aderência que entende opções.** Quando a refeição oferece alternativas, o dia conta a opção que a pessoa usou — comer a "Opção 2" vale 100% da refeição, não 33% dela.
 - **Busca tolerante a erros.** `pg_trgm` + `unaccent` sobre a tabela TACO e os alimentos do próprio usuário.
 
 ## Funcionalidades
@@ -37,7 +38,7 @@ PWA de acompanhamento de plano alimentar: monte ou importe seu plano, registre o
 | Área | O que faz |
 |---|---|
 | **Hoje** | Marcar "comi", "pular" ou "substituir" por item, ou a **refeição inteira** em um toque, com desfazer; itens extras e água |
-| **Plano** | Criação manual ou importação de planilha XLSX/CSV |
+| **Plano** | Criação manual ou importação de planilha XLSX/CSV, com **opções por refeição** (Opção 1, Opção 2…) para planos que oferecem alternativas |
 | **Chat** | Registro em linguagem natural e perguntas sobre o plano, as metas e o histórico |
 | **Dashboard** | Visões de dia, semana e mês: aderência, médias, sequências, melhor e pior dia, peso |
 | **Perfil** | Metas de calorias, macros e água; macros calculados a partir das calorias quando não informados; **esconder calorias e gramas** no app todo |

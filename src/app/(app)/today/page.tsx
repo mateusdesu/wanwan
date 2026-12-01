@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Fragment } from "react";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Minus, Moon, Plus, RotateCcw, Sun, Sunrise, X } from "lucide-react";
 import { pageContext } from "@/server/context";
 import { getActivePlan } from "@/server/services/plan";
@@ -7,13 +8,14 @@ import { getProfile } from "@/server/services/profile";
 import { addDays, dayMonthLabel, hourIn, weekdayLabel } from "@/lib/dates";
 import { sumMacros } from "@/lib/nutrition";
 import { displayOf, portionText } from "@/lib/display";
+import { groupByOption, hasOptions } from "@/lib/plan-options";
 import { CountUp, MacroRow, ProgressBar, SubmitButton } from "@/components/ui";
 import { Bowl } from "@/components/bowl";
 import { EmptyState } from "@/components/empty-state";
 import { FoodPicker } from "@/components/food-picker";
 import { MealItem } from "@/components/meal-item";
 import {
-  addExtraItem, drinkWater, markDone, markMealDone, markMealSkipped, markSkipped, removeLog, substituteItem, undoItem, undoMeal,
+  addExtraItem, drinkWater, markDone, markMealDone, markMealSkipped, markOption, markSkipped, removeLog, substituteItem, undoItem, undoMeal, undoOption,
 } from "@/app/actions/log";
 
 export const metadata = { title: "Hoje" };
@@ -141,14 +143,16 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
           plan.meals.map((meal) => {
             const marked = meal.items.filter((it) => byItem.has(it.id)).length;
             const allMarked = meal.items.length > 0 && marked === meal.items.length;
+            const groups = groupByOption(meal.items);
+            const options = hasOptions(meal.items) ? groups.filter((g) => g.label !== null) : [];
             return (
               <section key={meal.id}>
                 <div className="mb-2 px-4">
                   <div className="flex items-baseline justify-between gap-3">
                     <h2 className="section-title">{meal.name}{meal.time && <span className="ml-2 text-sm font-normal text-muted">{meal.time.slice(0, 5)}</span>}</h2>
-                    <span className="figure text-xs text-muted">{marked} de {meal.items.length}</span>
+                    {!options.length && <span className="figure text-xs text-muted">{marked} de {meal.items.length}</span>}
                   </div>
-                  {meal.items.length > 0 && (
+                  {meal.items.length > 0 && !options.length && (
                     <div className="mt-1.5 flex flex-wrap items-center gap-2">
                       <form action={allMarked ? undoMeal.bind(null, date, meal.id) : markMealDone.bind(null, date, meal.id)}>
                         <SubmitButton
@@ -168,23 +172,46 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
                       )}
                     </div>
                   )}
+                  {options.length > 0 && <p className="mt-1 text-xs text-muted">Este plano dá opções: marque a que você comeu.</p>}
                 </div>
                 <ul className="card divide-y divide-border !py-1">
-                  {meal.items.map((it) => {
-                    const l = byItem.get(it.id);
-                    const sub = l?.status === "substituted" ? portionText(l.quantity, "g", l.kcal, d) : "";
+                  {groups.map((g) => {
+                    const groupMarked = g.items.filter((it) => byItem.has(it.id)).length;
+                    const groupAll = g.items.length > 0 && groupMarked === g.items.length;
                     return (
-                      <MealItem
-                        key={it.id}
-                        name={it.description}
-                        detail={portionText(it.quantity, it.unit, it.kcal, d)}
-                        status={l?.status ?? null}
-                        note={l?.status === "substituted" ? `Substituído por: ${l.description}${sub ? ` (${sub})` : ""}` : undefined}
-                        done={markDone.bind(null, date, it.id)}
-                        skip={markSkipped.bind(null, date, it.id)}
-                        undo={undoItem.bind(null, date, it.id)}
-                        substitute={substituteItem.bind(null, date, it.id)}
-                      />
+                      <Fragment key={g.label ?? "base"}>
+                        {g.label !== null && (
+                          <li className="flex items-center justify-between gap-2 pt-3">
+                            <span className="text-sm font-semibold text-brand">{g.label}</span>
+                            <form action={groupAll ? undoOption.bind(null, date, meal.id, g.label) : markOption.bind(null, date, meal.id, g.label)}>
+                              <SubmitButton
+                                className="btn-ghost !min-h-8 !px-2.5 !text-xs"
+                                label={groupAll ? `Desfazer ${g.label} de ${meal.name}` : `Marcar ${g.label} de ${meal.name} como comida`}
+                              >
+                                {groupAll ? <RotateCcw size={14} aria-hidden /> : <Check size={14} aria-hidden />}
+                                {groupAll ? "Desfazer" : "Comi esta opção"}
+                              </SubmitButton>
+                            </form>
+                          </li>
+                        )}
+                        {g.items.map((it) => {
+                          const l = byItem.get(it.id);
+                          const sub = l?.status === "substituted" ? portionText(l.quantity, "g", l.kcal, d) : "";
+                          return (
+                            <MealItem
+                              key={it.id}
+                              name={it.description}
+                              detail={portionText(it.quantity, it.unit, it.kcal, d)}
+                              status={l?.status ?? null}
+                              note={l?.status === "substituted" ? `Substituído por: ${l.description}${sub ? ` (${sub})` : ""}` : undefined}
+                              done={markDone.bind(null, date, it.id)}
+                              skip={markSkipped.bind(null, date, it.id)}
+                              undo={undoItem.bind(null, date, it.id)}
+                              substitute={substituteItem.bind(null, date, it.id)}
+                            />
+                          );
+                        })}
+                      </Fragment>
                     );
                   })}
                   {meal.items.length === 0 && <li className="py-3 text-sm text-muted">Sem itens nesta refeição.</li>}

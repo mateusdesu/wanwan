@@ -16,6 +16,7 @@ import { getProfile, getWeights } from "./profile";
 import { loadRange } from "./stats";
 import { averageAdherence, averageMacros, currentStreak } from "@/lib/stats";
 import { displayOf, type Display } from "@/lib/display";
+import { groupByOption } from "@/lib/plan-options";
 
 export type ChatTurn = { role: "user" | "assistant"; content: string };
 export type ChatAction = { kind: "logged" | "plan" | "water" | "removed"; text: string };
@@ -52,17 +53,20 @@ function planContext(plan: FullPlan | null, refs: Refs, byItem: Map<string, { st
   const lines = [`Plano ativo: "${plan.name}"`];
   for (const m of plan.meals) {
     lines.push(`- ${m.name}${m.time ? ` (${m.time.slice(0, 5)})` : ""}:`);
-    for (const it of m.items) {
-      const ref = refs.add("P", it.id);
-      const l = byItem.get(it.id);
-      const st = l ? ` [hoje: ${statusLabel[l.status] ?? l.status}${l.status === "substituted" ? ` por ${l.description}` : ""}]` : "";
-      // o que a pessoa escolheu não ver também não vai para o modelo: assim ele não repete
-      const numbers = [
-        d.hideGrams ? null : `${num(it.quantity)} ${it.unit}`,
-        d.hideKcal ? null : `${r(num(it.kcal))} kcal`,
-        d.hideGrams ? null : `P${r(num(it.protein))} C${r(num(it.carbs))} G${r(num(it.fat))}`,
-      ].filter(Boolean).join(", ");
-      lines.push(`  ${ref}: ${it.description}${numbers ? ` — ${numbers}` : ""}${st}`);
+    for (const g of groupByOption(m.items)) {
+      if (g.label) lines.push(`  [${g.label}]`);
+      for (const it of g.items) {
+        const ref = refs.add("P", it.id);
+        const l = byItem.get(it.id);
+        const st = l ? ` [hoje: ${statusLabel[l.status] ?? l.status}${l.status === "substituted" ? ` por ${l.description}` : ""}]` : "";
+        // o que a pessoa escolheu não ver também não vai para o modelo: assim ele não repete
+        const numbers = [
+          d.hideGrams ? null : `${num(it.quantity)} ${it.unit}`,
+          d.hideKcal ? null : `${r(num(it.kcal))} kcal`,
+          d.hideGrams ? null : `P${r(num(it.protein))} C${r(num(it.carbs))} G${r(num(it.fat))}`,
+        ].filter(Boolean).join(", ");
+        lines.push(`  ${ref}: ${it.description}${numbers ? ` — ${numbers}` : ""}${st}`);
+      }
     }
     if (!m.items.length) lines.push("  (sem itens)");
   }
@@ -112,6 +116,7 @@ Como registrar alimentos:
 - Se search_foods não achar nada útil (ou achar algo sem relação, ex.: pizza -> queijo), NÃO fique repetindo buscas: no máximo 2 buscas por alimento; depois chame log_food sem food_ref com macros estimados por você. Alimentos prontos/industrializados/pratos (pizza, lasanha, hambúrguer) quase sempre exigem estimativa.
 - Converta medidas caseiras em gramas (1 ovo ≈ 50 g, 1 fatia de pão de forma ≈ 25 g, 1 pão francês ≈ 50 g, 1 colher de sopa de arroz ≈ 25 g, 1 banana ≈ 90 g, 1 copo ≈ 200 ml) e diga a suposição em uma frase. Só pergunte se for realmente impossível estimar.
 - Se o que ele comeu é um item do plano ("comi o frango do almoço", "cumpri o café da manhã", "almocei o que estava no plano"), chame mark_plan_item com status done para TODOS os itens P# daquela refeição (não duplique como extra). Se trocou um item do plano por outro alimento, use substitute_plan_item.
+- Quando a refeição do plano mostra opções ([Opção 1], [Opção 2]...), elas são ALTERNATIVAS: se ele disser que comeu uma opção ("comi a opção 2 do almoço"), marque como done TODOS os P# daquela opção e deixe as outras opções sem marcação.
 - Refeição ("meal"): use o nome do plano quando fizer sentido; senão infira pelo horário/contexto (Café da manhã, Almoço, Lanche, Jantar, Ceia); na dúvida, "Extra".
 - Datas: "hoje" é ${today} (${weekdayLabel(today)}). Para "ontem" etc., passe date=AAAA-MM-DD. Não registre no futuro.
 - REGRA CRÍTICA: registrar/marcar/remover SÓ acontece quando você CHAMA a ferramenta. Nunca escreva "registrei", "marquei" ou "vou marcar" sem ter chamado a ferramenta no mesmo turno; chame-a primeiro e só depois confirme. Se falhar, explique e tente de novo ou peça o dado que falta.
@@ -323,7 +328,7 @@ function makeTools(ctx: Ctx) {
             agua_ml: profile.waterTargetMl,
           } : null,
           agua_ml: water.get(d) ?? 0,
-          itens_do_plano: plan?.meals.flatMap((m) => m.items.map((i) => ({ ref: ctx.refs.add("P", i.id), refeicao: m.name, item: i.description, status: byItem.get(i.id) ? statusLabel[byItem.get(i.id)!.status] : "pendente" }))) ?? [],
+          itens_do_plano: plan?.meals.flatMap((m) => m.items.map((i) => ({ ref: ctx.refs.add("P", i.id), refeicao: m.name, opcao: i.optionLabel ?? undefined, item: i.description, status: byItem.get(i.id) ? statusLabel[byItem.get(i.id)!.status] : "pendente" }))) ?? [],
           registros: logs.map((l) => ({
             ref: ctx.refs.add("L", l.id), descricao: l.description, refeicao: l.mealType, status: statusLabel[l.status],
             g: p.hideGrams ? undefined : l.quantity, kcal: p.hideKcal ? undefined : r(l.kcal),

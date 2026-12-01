@@ -15,7 +15,9 @@ export async function getPlan(userId: string, planId: string): Promise<FullPlan 
   const [plan] = await db.select().from(mealPlans).where(and(eq(mealPlans.id, planId), eq(mealPlans.userId, userId))).limit(1);
   if (!plan) return null;
   const meals = await db.select().from(planMeals).where(eq(planMeals.planId, plan.id)).orderBy(asc(planMeals.position), asc(planMeals.time));
-  const items = meals.length ? await db.select().from(planItems).where(inArray(planItems.planMealId, meals.map((m) => m.id))) : [];
+  const items = meals.length
+    ? await db.select().from(planItems).where(inArray(planItems.planMealId, meals.map((m) => m.id))).orderBy(asc(planItems.optionPosition))
+    : [];
   return { ...plan, meals: meals.map((m) => ({ ...m, items: items.filter((i) => i.planMealId === m.id) })) };
 }
 
@@ -73,12 +75,40 @@ export async function deleteMeal(userId: string, mealId: string) {
 export async function addItem(
   userId: string, mealId: string,
   d: { foodId: string | null; description: string; quantity: number; unit: string; kcal: number; protein: number; carbs: number; fat: number },
+  optionLabel?: string | null,
 ) {
   if (!(await ownsMeal(userId, mealId))) throw new Error("Refeição não encontrada");
+  const label = normalizeOption(optionLabel);
   await db.insert(planItems).values({
     planMealId: mealId, foodId: d.foodId, description: d.description, quantity: String(d.quantity), unit: d.unit,
     kcal: String(d.kcal), protein: String(d.protein), carbs: String(d.carbs), fat: String(d.fat),
+    optionLabel: label, optionPosition: await optionPositionFor(mealId, label),
   });
+}
+
+const normalizeOption = (v?: string | null) => (v ?? "").trim().slice(0, 40) || null;
+
+/** Posição da opção dentro da refeição: a existente, ou uma nova depois das outras. */
+async function optionPositionFor(mealId: string, label: string | null) {
+  if (!label) return 0;
+  const rows = await db.select({ label: planItems.optionLabel, pos: planItems.optionPosition }).from(planItems).where(eq(planItems.planMealId, mealId));
+  const same = rows.find((r) => normalizeOption(r.label) === label);
+  if (same) return same.pos;
+  return rows.reduce((a, r) => Math.max(a, r.pos), -1) + 1;
+}
+
+/** Move um item para outra opção (ou tira da opção, com string vazia). */
+export async function setItemOption(userId: string, itemId: string, optionLabel: string | null) {
+  const [r] = await db
+    .select({ id: planItems.id, mealId: planItems.planMealId })
+    .from(planItems)
+    .innerJoin(planMeals, eq(planItems.planMealId, planMeals.id))
+    .innerJoin(mealPlans, eq(planMeals.planId, mealPlans.id))
+    .where(and(eq(planItems.id, itemId), eq(mealPlans.userId, userId)))
+    .limit(1);
+  if (!r) throw new Error("Item não encontrado");
+  const label = normalizeOption(optionLabel);
+  await db.update(planItems).set({ optionLabel: label, optionPosition: await optionPositionFor(r.mealId, label) }).where(eq(planItems.id, itemId));
 }
 
 export async function deleteItem(userId: string, itemId: string) {
