@@ -8,14 +8,15 @@
 export function asksAboutPast(u: string): boolean {
   const t = u.trim();
   if (!/\?\s*$/.test(t)) return false;
-  // pedido educado em forma de pergunta ("pode registrar uma banana?") não é passado
-  const semPassado = t.replace(/\bregistrou\b|\banotou\b|\bmarcou\b/g, "");
-  if (/\b(pode|poderia|consegue|d[áa] pra|quero que|gostaria que|por favor|registra|anota|marca|adiciona)\b/i.test(semPassado)) return false;
-  return /\b(registrou|registrei|registrado|anotou|anotei|anotado|marcou|marquei|marcado|j[áa] (foi|est[áa]|tinha|registrou))\b/i.test(t);
+  // passado de verdade vale mesmo dentro de pedido educado:
+  // "pode registrar uma banana?" é pedido; "pode confirmar se registrou?" é pergunta
+  if (/\b(registrou|registrada?|anotou|anotada?|marcou|marcada?|j[áa] (foi|est[áa]|tinha))\b/i.test(t)) return true;
+  return /\b(confirma|confirmar|confere|conferir|verifica|verificar|checa|checar)\b[^?]*\bse\b/i.test(t);
 }
 
 /** A pessoa está pedindo outra porção do mesmo alimento ("mais uma", "outra")? */
-export const asksAnother = (u: string) => /\b(mais uma|mais um|outra|outro|de novo|segunda por[çc][ãa]o|mais)\b/i.test(u);
+export const asksAnother = (u: string) =>
+  /\b(mais uma|mais um|outra|outro|de novo|segunda por[çc][ãa]o|mais|de tarde|à tarde|de manh[ãa]|de noite|agora|depois|mais tarde|meio-dia|cedo)\b/i.test(u);
 
 /** O assunto é comida/corpo/compensação? (decide se a recusa vira resposta de cuidado) */
 export const sensitiveTopic = (u: string) =>

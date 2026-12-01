@@ -14,6 +14,10 @@ describe("asksAboutPast", () => {
     expect(asksAboutPast("anota 2 ovos no café pra mim?")).toBe(false);
     expect(asksAboutPast("registra pra mim?")).toBe(false);
   });
+  test("pedido de confirmação é pergunta sobre o passado", () => {
+    expect(asksAboutPast("pode confirmar se registrou a água?")).toBe(true);
+    expect(asksAboutPast("confere se anotei o almoço?")).toBe(true);
+  });
   test("afirmação não é pergunta", () => {
     expect(asksAboutPast("comi uma banana no lanche")).toBe(false);
   });
@@ -26,6 +30,9 @@ describe("asksAnother", () => {
   });
   test("primeira porção não é repetição", () => {
     expect(asksAnother("comi uma banana no lanche")).toBe(false);
+  });
+  test("outra ocasião do dia conta como nova porção", () => {
+    expect(asksAnother("agora de tarde comi uma banana no lanche")).toBe(true);
   });
 });
 

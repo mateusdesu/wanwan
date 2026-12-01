@@ -318,15 +318,23 @@ function makeTools(ctx: Ctx) {
         const name = (id: string) => all.find((i) => i.id === id)?.description ?? "item";
         // a pessoa precisa dizer qual opção: "opção 2", "a primeira" ou o prato dela
         const saidOption = optionChosen(ctx.lastUser, all);
+        const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
         const out = [];
         for (const it of items) {
           const id = ctx.refs.get(it.item_ref);
           if (!id || !it.item_ref.toUpperCase().startsWith("P")) { out.push({ item_ref: it.item_ref, erro: "ref desconhecida" }); continue; }
-          if (it.status === "done" && all.find((i) => i.id === id)?.optionId && !saidOption) {
+          const item = all.find((i) => i.id === id);
+          if (it.status === "done" && item?.optionId && !saidOption) {
             throw new Error("Essa refeição tem opções. Pergunte qual opção a pessoa comeu (pelo número ou pelos pratos) e chame de novo só com os itens dela.");
           }
-          if (it.status === "done") await log.markPlanItemDone(ctx.user.id, d, id);
-          else if (it.status === "skipped") await log.markPlanItemSkipped(ctx.user.id, d, id);
+          if (it.status === "done" && item) {
+            // se o alimento já foi registrado como extra nesta refeição, ele vira o item do plano
+            const meal = plan?.meals.find((m) => m.items.some((i) => i.id === id));
+            const hoje = await log.getLogs(ctx.user.id, d, d);
+            const extra = hoje.find((l) => l.status === "extra" && sameFood(l.description, item.description) && (!meal || norm(l.mealType) === norm(meal.name)));
+            if (extra) await log.deleteLog(ctx.user.id, extra.id);
+            await log.markPlanItemDone(ctx.user.id, d, id);
+          } else if (it.status === "skipped") await log.markPlanItemSkipped(ctx.user.id, d, id);
           else await log.undoPlanItem(ctx.user.id, d, id);
           const label = { done: "Marcado como feito", skipped: "Marcado como pulado", undo: "Marcação desfeita" }[it.status];
           ctx.actions.push({ kind: "plan", text: `${label}: ${name(id)}` });
@@ -458,7 +466,7 @@ function makeTools(ctx: Ctx) {
 // ---------- trava anti-alucinação ----------
 
 /** A resposta diz que fez/fará uma alteração nos dados? (usado só quando nenhuma ferramenta rodou.) */
-const STEMS = String.raw`registr|marc|adicion|anot|remov|lan[çc]|inclu|apag|conclu`;
+const STEMS = String.raw`registr|marc|adicion|anot|remov|lan[çc]|inclu|apag|conclu|atualiz|corrig|alter|troc`;
 const NEGATED = new RegExp(String.raw`\b(?:não|nao|nada|nunca|sem)\b[^.!?\n]{0,30}\b(?:${STEMS}|consig|posso|pude)`, "i");
 const CLAIM = new RegExp(
   [
