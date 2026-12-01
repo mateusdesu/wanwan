@@ -109,7 +109,7 @@ bun run db:seed          # base de alimentos
 bun run dev              # http://localhost:3000
 ```
 
-**Dev x produção:** `bun run dev` e os scripts `db:*` leem primeiro o `.env.development.local` (banco de testes `wanwan-teste`, no Neon) e depois o `.env`; por isso o desenvolvimento nunca toca a produção, sem trocar arquivo. A produção usa as variáveis do próprio servidor. Quando o esquema mudar, rode `bun run db:push` no banco de testes. Trabalho do dia a dia fica na branch `dev`.
+**Dev x produção:** `bun run dev` e os scripts `db:*` leem primeiro o `.env.development.local` (banco de testes `wanwan-teste`, no Neon) e depois o `.env`; por isso o desenvolvimento nunca toca a produção, sem trocar arquivo. A produção usa as variáveis do próprio servidor. Quando o esquema mudar, rode `bun run db:push` no banco de testes. Fluxo de trabalho (GitHub Flow): cada tarefa tem a sua branch `tarefa/<nome-curto>` saindo da `main`; o merge na `main` é só por pull request com o CI verde, em squash (1 commit por tarefa), e a `main` fica sempre no ar.
 
 Outros comandos: `bun run build`, `bun run lint` e `bun run db:studio`.
 
