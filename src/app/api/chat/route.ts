@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getSession } from "@/server/session";
+import { getSession, needsConsent } from "@/server/session";
 import { LlmError, llmConfigured } from "@/server/llm";
 import { MAX_MESSAGE_CHARS, runChat } from "@/server/services/chat";
 
@@ -13,6 +13,7 @@ const body = z.object({
 export async function POST(req: Request) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Sessão expirada. Entre novamente." }, { status: 401 });
+  if (needsConsent(session)) return NextResponse.json({ error: "Para usar o chat, aceite o combinado de dados em Perfil." }, { status: 403 });
   if (!llmConfigured()) return NextResponse.json({ error: "A IA não está configurada neste servidor." }, { status: 503 });
 
   const parsed = body.safeParse(await req.json().catch(() => null));

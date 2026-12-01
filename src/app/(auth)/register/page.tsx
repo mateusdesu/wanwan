@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
-import { acceptConsent } from "@/app/actions/profile";
+import { CONSENT_CHECKBOX, CONSENT_VERSION } from "@/lib/consent";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -20,13 +20,12 @@ export default function RegisterPage() {
     setLoading(true);
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const { error } = await authClient.signUp.email({
-      name: String(fd.get("name")), email: String(fd.get("email")), password, timezone: tz,
+      name: String(fd.get("name")), email: String(fd.get("email")), password, timezone: tz, consentVersion: CONSENT_VERSION,
     } as Parameters<typeof authClient.signUp.email>[0]);
     if (error) {
       setLoading(false);
       return setError(error.message ?? "Não foi possível criar a conta.");
     }
-    await acceptConsent();
     router.replace("/profile?welcome=1");
     router.refresh();
   }
@@ -39,7 +38,7 @@ export default function RegisterPage() {
       <label className="field-label">Senha<input className="input" name="password" type="password" placeholder="Mínimo de 8 caracteres" autoComplete="new-password" required /></label>
       <label className="flex cursor-pointer items-start gap-3 py-1 text-xs text-muted">
         <input type="checkbox" name="consent" className="mt-0.5 h-6 w-6 shrink-0 accent-brand" />
-        Autorizo o tratamento dos meus dados de saúde (peso, alimentação) para o funcionamento do app. Posso exportar ou excluir tudo a qualquer momento.
+        {CONSENT_CHECKBOX}
       </label>
       {error && <p className="text-sm text-over" role="alert">{error}</p>}
       <button className="btn w-full" disabled={loading}>{loading ? "Criando…" : "Criar conta"}</button>
