@@ -18,6 +18,18 @@ describe("validateEstimate", () => {
     expect(validateEstimate({ description: "azeite", grams: 10, kcal: 88, fat: 10 })).toBeNull();
     expect(validateEstimate({ description: "hambúrguer", grams: 250, kcal: 600 })).toBeNull();
   });
+  test("ajustes da Aveia: comida real com nome ambíguo ou exceção", () => {
+    expect(validateEstimate({ description: "macarrão parafuso", grams: 200, kcal: 300, protein: 10, carbs: 60, fat: 2 })).toBeNull();
+    expect(validateEstimate({ description: "papel de arroz", grams: 20, kcal: 70, carbs: 16 })).toBeNull();
+    expect(validateEstimate({ description: "risoto com tinta de lula", grams: 300, kcal: 420, protein: 14, carbs: 60, fat: 12 })).toBeNull();
+    expect(validateEstimate({ description: "cerveja", grams: 330, kcal: 150, protein: 1, carbs: 13 })).toBeNull();
+    expect(validateEstimate({ description: "pitada de sal", grams: 0.5, kcal: 0 })).toBeNull();
+    expect(validateEstimate({ description: "cafezinho", grams: 50, kcal: 0 })).toBeNull();
+    expect(validateEstimate({ description: "temperos", grams: 5, kcal: 0 })).toBeNull();
+    expect(validateEstimate({ description: "xampu", grams: 5, kcal: 10 })).not.toBeNull();
+    expect(validateEstimate({ description: "arroz", grams: 4000, kcal: 5000 })).not.toBeNull();
+    expect(validateEstimate({ description: "cigarro", grams: 1, kcal: 5 })).toContain("Não ficou claro");
+  });
   test("números impossíveis", () => {
     expect(validateEstimate({ description: "arroz", grams: 10, kcal: 900 })).not.toBeNull();
     expect(validateEstimate({ description: "arroz", grams: 10, kcal: 30, protein: 5, carbs: 20, fat: 5 })).not.toBeNull();

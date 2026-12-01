@@ -11,27 +11,33 @@ export const GARBLED_WITH_ACTIONS = "Pronto! Confira abaixo o que foi feito. Se 
 
 // Palavras que nunca são alimento. Lista curta e conservadora: só o que é claramente não comestível.
 const NOT_FOOD = [
-  "estanho", "solda", "chumbo", "mercurio", "ferro", "aco", "metal", "plastico", "borracha", "vidro", "cimento",
+  "estanho", "solda", "chumbo", "mercurio", "metal", "plastico", "borracha", "cimento",
   "gasolina", "diesel", "alcool etilico", "detergente", "sabao", "sabonete", "desinfetante", "agua sanitaria",
-  "cloro", "veneno", "inseticida", "tinta", "verniz", "pilha", "bateria", "papel", "papelao", "tecido",
-  "cigarro", "remedio", "pedra", "prego", "parafuso", "moeda", "cola de sapateiro",
+  "cloro", "veneno", "inseticida", "verniz", "bateria", "papelao", "tecido", "cigarro", "remedio", "cola de sapateiro",
+  "xampu", "shampoo", "acetona", "thinner", "esmalte", "amaciante", "isqueiro", "fosforo",
 ];
+// Palavras ambíguas (macarrão parafuso, papel de arroz, tinta de lula...) ficam de fora de propósito:
+// a regra de kcal zero e a de kcal por grama já pegam o erro sem barrar comida real.
 // Podem ter 0 kcal de verdade.
-const ZERO_KCAL_OK = /\b(agua|cha|cafe|zero|diet|light|sal|tempero|vinagre|limao|ervas?|gelo)\b/;
+const ZERO_KCAL_OK = /\b(agua|cha|cafe|cafezinho|espresso|mate|chimarrao|zero|diet|light|sal|temperos?|pimenta|oregano|adocante|vinagre|limao|ervas?|gelo)\b/;
 
 const MAX_KCAL_PER_GRAM = 9.5; // gordura pura ~9
-const MIN_GRAMS = 1;
+const MIN_GRAMS = 0.1; // pitada de sal
+const MAX_GRAMS = 3000; // acima disso é quase sempre erro de digitação
+const ALCOHOL = /(cerveja|chope|vinho|caipirinha|cachaca|vodka|whisky|gin|rum|licor|espumante|champanhe|drink)/; // álcool (7 kcal/g) não aparece nos macros
 
 export type Estimate = { description?: string | null; grams: number; kcal?: number | null; protein?: number | null; carbs?: number | null; fat?: number | null };
 
 /** Devolve a mensagem de erro (para o modelo perguntar à pessoa) ou null se o registro é plausível. */
 export function validateEstimate(e: Estimate): string | null {
-  const ask = " Não registre; pergunte à pessoa qual alimento e quanto foi.";
+  const ask = " Não registre ainda; pergunte qual alimento e quanto foi.";
   const d = norm(e.description ?? "");
   if (d.replace(/[^a-z]/g, "").length < 2) return "Descrição de alimento inválida." + ask;
   const words = ` ${d.replace(/[^a-z0-9]+/g, " ")} `;
   const bad = NOT_FOOD.find((w) => words.includes(` ${w} `));
-  if (bad) return `"${e.description}" não parece um alimento.` + ask;
+  // tom: nada de dizer que a pessoa errou; remédio e cigarro não são comentados
+  if (bad) return `Não ficou claro o que é "${e.description}".` + ask;
+  if (e.grams > MAX_GRAMS) return `Quantidade de ${e.grams} g parece fora do esperado para um item.` + " Pergunte quanto foi, em gramas ou medida caseira.";
   if (e.grams < MIN_GRAMS) return "Quantidade inválida." + ask;
   const kcal = e.kcal ?? 0;
   if (kcal <= 0 && !ZERO_KCAL_OK.test(d)) return `Estimativa sem calorias para "${e.description}".` + " Refaça a estimativa da porção inteira ou pergunte à pessoa.";
@@ -39,7 +45,7 @@ export function validateEstimate(e: Estimate): string | null {
   const p = e.protein ?? 0, c = e.carbs ?? 0, f = e.fat ?? 0;
   if (p + c + f > e.grams * 1.05 + 1) return "Macros somam mais que a quantidade em gramas. Refaça a estimativa da porção inteira.";
   const fromMacros = 4 * p + 4 * c + 9 * f;
-  if (fromMacros >= 40 && kcal > 0 && (kcal < fromMacros * 0.5 || kcal > fromMacros * 2)) return "Calorias e macros não batem. Refaça a estimativa da porção inteira.";
+  if (fromMacros >= 40 && kcal > 0 && (kcal < fromMacros * 0.5 || (kcal > fromMacros * 2 && !ALCOHOL.test(d)))) return "Calorias e macros não batem. Refaça a estimativa da porção inteira.";
   return null;
 }
 
