@@ -17,6 +17,7 @@ import { loadRange } from "./stats";
 import { averageAdherence, averageMacros, currentStreak } from "@/lib/stats";
 import { displayOf, type Display } from "@/lib/display";
 import { groupByOption, optionLabel } from "@/lib/plan-options";
+import { asksAboutPast, asksAnother, optionChosen, sameFood, sensitiveTopic } from "@/lib/chat-intent";
 
 export type ChatTurn = { role: "user" | "assistant"; content: string };
 export type ChatAction = { kind: "logged" | "plan" | "water" | "removed"; text: string };
@@ -209,14 +210,7 @@ async function dayTotals(c: Ctx, date: string) {
   };
 }
 
-type Ctx = { user: ChatUser; today: string; refs: Refs; actions: ChatAction[]; prefs: Display; lastUser: string; noWrite: boolean };
-
-/**
- * A pessoa está perguntando sobre o que já foi feito ("registrou a banana?")?
- * Nesse caso o modelo deve responder com o que está no dia, nunca gravar de novo.
- */
-export const asksAboutPast = (u: string) =>
-  /\?\s*$/.test(u.trim()) && /\b(registr(ou|ei|a)?|anot(ou|ei|a)|marc(ou|ei|a)|j[áa] (foi|est[áa]|tinha|registrou))/i.test(u);
+type Ctx = { user: ChatUser; today: string; refs: Refs; actions: ChatAction[]; prefs: Display; lastUser: string; noWrite: boolean; another: boolean };
 
 /** Recusa do provedor/modelo (costuma vir em inglês) — não pode chegar ao usuário. */
 const REFUSAL = /(I'?m sorry, but I can(?:not|'t) (?:assist|help)|I can(?:not|'t) (?:assist|help)|não posso (?:ajudar|auxiliar) com (?:isso|essa|esse))/i;
@@ -224,6 +218,12 @@ const REFUSAL = /(I'?m sorry, but I can(?:not|'t) (?:assist|help)|I can(?:not|'t
 /** Resposta segura quando o modelo recusa falar de restrição/compensação (texto aprovado pela Aveia). */
 const CARE_FALLBACK =
   "Sinto muito que esteja se sentindo assim. Não vou te ajudar a compensar nem a pular refeições: comer não é algo para punir. Vale conversar com um nutricionista ou profissional de saúde mental — eles podem ajudar de verdade. Se quiser, fico aqui com você para conversar. Se houver risco à sua vida ou perigo agora, ligue para o SAMU (192); para apoio emocional, o CVV atende pelo 188.";
+
+/** Recusa vira resposta de cuidado só quando o assunto é comida/corpo; fora disso, pede reformular. */
+function refusedReply(text: string, lastUser: string) {
+  if (!REFUSAL.test(text)) return null;
+  return sensitiveTopic(lastUser) ? CARE_FALLBACK : "Não consegui responder isso agora. Pode reformular?";
+}
 
 /** Gravações só quando a pessoa pediu; pergunta sobre o passado não vira registro. */
 function assertAction(c: Ctx) {
@@ -239,15 +239,6 @@ function portionLabel(d: Display, description: string, quantity: number, kcal: n
 }
 
 // ---------- ferramentas ----------
-
-/** A pessoa disse qual opção? "opção 2", "a primeira" ou um prato de alguma opção. */
-function optionChosen(text: string, items: { description: string; optionId: string | null }[]) {
-  const t = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  if (/(^|\s)opcao\s*\d/.test(t)) return true;
-  if (/\b(primeir[ao]|segund[ao]|terceir[ao]|quart[ao]|quint[ao])\b/.test(t)) return true;
-  const words = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/\s+/).filter((w) => w.length > 3);
-  return items.some((i) => i.optionId && words(i.description).some((w) => t.includes(w)));
-}
 
 function makeTools(ctx: Ctx) {
   return {
@@ -276,16 +267,23 @@ function makeTools(ctx: Ctx) {
         assertAction(ctx);
         const d = resolveDate(date, ctx.today);
         const out = [];
-        // o que já está no dia, para não duplicar quando a pessoa só confirma
+        // o que já está no dia/plano, para não duplicar o mesmo alimento
         const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
         const existing = await log.getLogs(ctx.user.id, d, d);
+        const plan = await getActivePlan(ctx.user.id);
         for (const p of items) {
           const f = await resolvePortion(ctx, p);
           const meal = p.meal?.trim() || "Extra";
-          const dup = existing.find((l) => norm(l.mealType) === norm(meal) && (norm(l.description) === norm(f.description) || norm(l.description).includes(norm(f.description)) || norm(f.description).includes(norm(l.description))));
-          if (dup) {
-            out.push({ description: f.description, ja_registrado: true });
-            continue;
+          // repetir de propósito ("mais uma banana") é para valer; o que não pode é
+          // duplicar o mesmo alimento que já foi registrado ou marcado no plano
+          if (!ctx.another) {
+            const dupLog = existing.find((l) => norm(l.mealType) === norm(meal) && sameFood(l.description, f.description));
+            const planItem = plan?.meals.find((m) => norm(m.name) === norm(meal))?.items.find((i) => sameFood(i.description, f.description));
+            const planDone = planItem && existing.some((l) => l.planItemId === planItem.id && (l.status === "planned_done" || l.status === "substituted"));
+            if (dupLog || planDone) {
+              out.push({ description: f.description, ja_registrado: true });
+              continue;
+            }
           }
           await log.addExtra(ctx.user.id, d, meal, f);
           ctx.actions.push({ kind: "logged", text: `${portionLabel(ctx.prefs, f.description, f.quantity, f.kcal, f.estimated)} — ${meal}${d !== ctx.today ? `, ${formatBR(d)}` : ""}` });
@@ -506,6 +504,7 @@ export async function runChat(user: ChatUser, history: ChatTurn[]): Promise<Chat
   const ctx: Ctx = {
     user, today, refs, actions: [], prefs: displayOf(profile), lastUser: turns[turns.length - 1].content,
     noWrite: asksAboutPast(turns[turns.length - 1].content),
+    another: asksAnother(turns[turns.length - 1].content),
   };
   const system = await buildSystem(user, refs, today, profile);
   const lastUser = turns[turns.length - 1].content;
@@ -558,7 +557,8 @@ export async function runChat(user: ChatUser, history: ChatTurn[]): Promise<Chat
   }
   const reply = (res1.text ?? "").trim();
   // recusa do provedor não chega ao usuário: entra a resposta segura, em português
-  if (REFUSAL.test(reply)) return { reply: CARE_FALLBACK, actions: ctx.actions };
+  const refused = refusedReply(reply, ctx.lastUser);
+  if (refused) return { reply: refused, actions: ctx.actions };
 
   // acolhimento/encaminhamento não é promessa de alteração: não passa pelo nudge
   const idle = !ctx.actions.length && !!reply && !question && !isCareReply(reply);
@@ -576,7 +576,8 @@ export async function runChat(user: ChatUser, history: ChatTurn[]): Promise<Chat
     }
     await record(res2);
     const reply2 = (res2.text ?? "").trim();
-    if (REFUSAL.test(reply2)) return { reply: CARE_FALLBACK, actions: ctx.actions };
+    const refused2 = refusedReply(reply2, ctx.lastUser);
+    if (refused2) return { reply: refused2, actions: ctx.actions };
     if (!ctx.actions.length && claimsChange(reply2)) {
       return { reply: `${reply2}\n\n⚠️ Atenção: nada foi alterado nos seus registros. Tente reformular (ex.: dizendo o alimento e a quantidade).`, actions: [] };
     }
