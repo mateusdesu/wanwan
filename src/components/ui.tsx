@@ -24,7 +24,7 @@ export function ProgressBar({ value, max, label, color = "bg-brand", warnOver = 
       aria-valuemin={0}
       aria-valuemax={max ?? undefined}
       aria-valuenow={max ? Math.min(Math.round(value), max) : undefined}
-      aria-valuetext={max ? `${Math.round(value)} de ${max}${over ? ", acima da meta" : ""}` : `${Math.round(value)}, sem meta`}
+      aria-valuetext={max ? `${Math.round(value)} de ${max}` : `${Math.round(value)}, sem meta`}
     >
       <div className={`h-full rounded-full transition-[width,background-color] duration-500 ease-[var(--ease-fill)] ${over ? "bg-over" : color}`} style={{ width: `${pct}%` }} />
     </div>
@@ -32,7 +32,6 @@ export function ProgressBar({ value, max, label, color = "bg-brand", warnOver = 
 }
 
 export function MacroRow({ label, value, target, color }: { label: string; value: number; target?: number | null; color: string }) {
-  const over = !!target && value > target;
   return (
     <div>
       <div className="mb-1.5 flex flex-col">
@@ -41,9 +40,8 @@ export function MacroRow({ label, value, target, color }: { label: string; value
           <CountUp value={value} />
           {target ? <span className="font-normal text-muted"> / {target}</span> : ""} g
         </span>
-        {/* excesso dito em texto, não só pela cor da barra */}
-        {over && <span className="text-2xs font-semibold text-over">acima da meta</span>}
       </div>
+      {/* passar da referência muda a cor da barra; nenhum texto julga o dia */}
       <ProgressBar value={value} max={target} color={color} label={label} />
     </div>
   );

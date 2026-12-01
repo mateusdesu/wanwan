@@ -40,7 +40,6 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
   const isToday = date === today;
   const kcalTarget = profile?.kcalTarget ?? null;
   const d = displayOf(profile);
-  const diff = kcalTarget ? Math.round(kcalTarget - total.kcal) : 0;
   const g = greeting(hourIn(tz));
   const first = user.name.trim().split(/\s+/)[0];
   const dayLabel = `${weekdayLabel(date)}, ${dayMonthLabel(date)}`;
@@ -86,11 +85,6 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
                 <>
                   <div className="figure text-[3.5rem] font-bold leading-none tracking-tight"><CountUp value={total.kcal} /></div>
                   <div className="mt-1 text-sm text-muted">{kcalTarget ? `de ${kcalTarget} kcal` : "kcal"}</div>
-                  {kcalTarget ? (
-                    <div className={`mt-2 text-sm font-semibold ${diff < 0 ? "text-over" : "text-brand"}`}>
-                      {diff < 0 ? `${-diff} kcal acima da meta` : `Faltam ${diff} kcal`}
-                    </div>
-                  ) : null}
                 </>
               )}
             </div>

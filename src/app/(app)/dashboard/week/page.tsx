@@ -52,7 +52,7 @@ export default async function WeekDashboard({ searchParams }: PageProps<"/dashbo
               return (
                 <li key={s.date} className="flex h-full flex-1 flex-col items-center justify-end">
                   <span className="figure whitespace-nowrap text-2xs text-muted" aria-hidden>{s.hasLogs ? `${over ? "▲" : ""}${Math.round(s.macros.kcal)}` : ""}</span>
-                  <span className="sr-only">{weekdayLabel(s.date)}: {s.hasLogs ? `${Math.round(s.macros.kcal)} kcal${over ? ", acima da meta" : ""}` : "sem registro"}</span>
+                  <span className="sr-only">{weekdayLabel(s.date)}: {s.hasLogs ? `${Math.round(s.macros.kcal)} kcal` : "sem registro"}</span>
                   <span aria-hidden className={`w-full max-w-10 rounded-t-md ${over ? "bg-over" : "bg-brand"}`} style={{ height: `${(s.macros.kcal / maxKcal) * 100}%`, minHeight: s.hasLogs ? 2 : 0 }} />
                 </li>
               );

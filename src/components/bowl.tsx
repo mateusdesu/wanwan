@@ -120,8 +120,8 @@ export function Bowl({ kcal, target, protein, carbs, fat, className = "", lines,
   const defaultLines =
     kcal <= 0 ? ["Que fome…", "Bora marcar a primeira refeição?"]
     : !target ? ["Hmm, gostoso!", "Me diz sua meta no Perfil?"]
-    : over ? ["Ufa, tô cheinha!", `Passamos ${Math.round(kcal - target)} kcal.`]
-    : [`Ainda cabem ${Math.round(target - kcal)} kcal!`, `Já estou ${Math.round(level * 100)}% cheia.`, "Hihi, faz cócegas!"];
+    : over ? ["Ufa, tô cheinha!", "Barriga contente, dia feliz."]
+    : [`Já estou ${Math.round(level * 100)}% cheia.`, "Hihi, faz cócegas!", "Tô gostando do dia."];
   const speech = lines ?? defaultLines;
 
   const poke = () => {
@@ -131,7 +131,6 @@ export function Bowl({ kcal, target, protein, carbs, fat, className = "", lines,
   };
 
   const mood: Mood = shy ? "shy" : reaction.mood ?? (kcal <= 0 ? "sleepy" : over ? "full" : "happy");
-
   // ordem de baixo para cima
   const macros = [
     { color: "var(--fat)", kcal: fat * 9 },
