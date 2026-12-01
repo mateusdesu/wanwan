@@ -2,6 +2,7 @@ import { pageContext } from "@/server/context";
 import { loadRange } from "@/server/services/stats";
 import { addDays, formatBR, weekdayLabel } from "@/lib/dates";
 import { displayOf } from "@/lib/display";
+import { plannedItemsForDay } from "@/lib/plan-options";
 import { CountUp, DateNav, MacroRow, ProgressBar } from "@/components/ui";
 
 export const metadata = { title: "Resumo do dia" };
@@ -43,11 +44,12 @@ export default async function DayDashboard({ searchParams }: PageProps<"/dashboa
         <div className="flex items-baseline justify-between gap-3"><h2 className="section-title">Aderência ao plano</h2><span className="figure section-title">{s.adherence === null ? "—" : `${s.adherence}%`}</span></div>
         <p className="text-xs text-muted">{s.done} de {s.planned} itens do plano cumpridos</p>
         {plan?.meals.map((m) => {
-          const done = m.items.filter((i) => { const l = byItem.get(i.id); return l && (l.status === "planned_done" || l.status === "substituted"); }).length;
+          const ids = plannedItemsForDay([m], new Set(byItem.keys()));
+          const done = m.items.filter((i) => ids.has(i.id) && (byItem.get(i.id)?.status === "planned_done" || byItem.get(i.id)?.status === "substituted")).length;
           return (
             <div key={m.id}>
-              <div className="mb-1.5 flex justify-between gap-3 text-sm"><span>{m.name}</span><span className="figure text-muted">{done} de {m.items.length}</span></div>
-              <ProgressBar value={done} max={m.items.length} label={m.name} />
+              <div className="mb-1.5 flex justify-between gap-3 text-sm"><span>{m.name}</span><span className="figure text-muted">{done} de {ids.size}</span></div>
+              <ProgressBar value={done} max={ids.size} label={m.name} />
             </div>
           );
         })}

@@ -1,6 +1,5 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { z } from "zod";
 import { requireUser } from "@/server/session";
 import * as log from "@/server/services/log";
 import { dateSchema, resolveFoodInput, uuid } from "./shared";
@@ -45,15 +44,15 @@ export async function undoMeal(date: string, mealId: string) {
 }
 
 /** Marca uma opção da refeição ("Opção 1") como comida. */
-export async function markOption(date: string, mealId: string, label: string) {
+export async function markOption(date: string, mealId: string, optionId: string) {
   const u = await requireUser();
-  await log.markOptionDone(u.id, dateSchema.parse(date), uuid.parse(mealId), z.string().trim().min(1).max(40).parse(label));
+  await log.markOptionDone(u.id, dateSchema.parse(date), uuid.parse(mealId), uuid.parse(optionId));
   touch();
 }
 
-export async function undoOption(date: string, mealId: string, label: string) {
+export async function undoOption(date: string, mealId: string, optionId: string) {
   const u = await requireUser();
-  await log.undoOption(u.id, dateSchema.parse(date), uuid.parse(mealId), z.string().trim().min(1).max(40).parse(label));
+  await log.undoOption(u.id, dateSchema.parse(date), uuid.parse(mealId), uuid.parse(optionId));
   touch();
 }
 

@@ -57,14 +57,29 @@ export async function deleteMealAction(mealId: string) {
 export async function addItemAction(mealId: string, fd: FormData) {
   const u = await requireUser();
   const f = await resolveFoodInput(u.id, fd);
-  await plan.addItem(u.id, uuid.parse(mealId), f, String(fd.get("option") ?? ""));
+  const optionId = String(fd.get("optionId") ?? "");
+  await plan.addItem(u.id, uuid.parse(mealId), f, optionId ? uuid.parse(optionId) : null);
   touch();
 }
 
-/** Move um item do plano para uma opção (string vazia tira da opção). */
+/** Cria a próxima opção da refeição (Opção 1, 2, 3...). */
+export async function addOptionAction(mealId: string) {
+  const u = await requireUser();
+  await plan.addOption(u.id, uuid.parse(mealId));
+  touch();
+}
+
+export async function deleteOptionAction(optionId: string) {
+  const u = await requireUser();
+  await plan.deleteOption(u.id, uuid.parse(optionId));
+  touch();
+}
+
+/** Move um item do plano para uma opção (ou tira da opção, com optionId vazio). */
 export async function setItemOptionAction(itemId: string, fd: FormData) {
   const u = await requireUser();
-  await plan.setItemOption(u.id, uuid.parse(itemId), String(fd.get("option") ?? ""));
+  const raw = String(fd.get("optionId") ?? "");
+  await plan.setItemOption(u.id, uuid.parse(itemId), raw ? uuid.parse(raw) : null);
   touch();
 }
 

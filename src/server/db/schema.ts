@@ -100,6 +100,13 @@ export const planMeals = pgTable("plan_meals", {
   position: integer("position").notNull().default(0),
 });
 
+/** Alternativas de uma refeição ("Opção 1", "Opção 2"...). O nome vem da posição. */
+export const planMealOptions = pgTable("plan_meal_options", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  planMealId: uuid("plan_meal_id").notNull().references(() => planMeals.id, { onDelete: "cascade" }),
+  position: integer("position").notNull().default(0),
+});
+
 export const planItems = pgTable("plan_items", {
   id: uuid("id").primaryKey().defaultRandom(),
   planMealId: uuid("plan_meal_id").notNull().references(() => planMeals.id, { onDelete: "cascade" }),
@@ -107,9 +114,8 @@ export const planItems = pgTable("plan_items", {
   description: text("description").notNull(),
   quantity: numeric("quantity", { precision: 8, scale: 2 }).notNull(),
   unit: text("unit").notNull().default("g"),
-  // planos da nutri costumam oferecer opções para a mesma refeição ("Opção 1", "Opção 2")
-  optionLabel: text("option_label"),
-  optionPosition: integer("option_position").notNull().default(0),
+  // opção da refeição a que o item pertence; null = item de base (conta sempre)
+  optionId: uuid("option_id").references(() => planMealOptions.id, { onDelete: "set null" }),
   kcal: numeric("kcal", { precision: 8, scale: 2 }).notNull().default("0"),
   protein: numeric("protein", { precision: 8, scale: 2 }).notNull().default("0"),
   carbs: numeric("carbs", { precision: 8, scale: 2 }).notNull().default("0"),

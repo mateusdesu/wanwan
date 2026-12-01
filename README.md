@@ -38,7 +38,7 @@ PWA de acompanhamento de plano alimentar: monte ou importe seu plano, registre o
 | Área | O que faz |
 |---|---|
 | **Hoje** | Marcar "comi", "pular" ou "substituir" por item, ou a **refeição inteira** em um toque, com desfazer; itens extras e água |
-| **Plano** | Criação manual ou importação de planilha XLSX/CSV, com **opções por refeição** (Opção 1, Opção 2…) para planos que oferecem alternativas |
+| **Plano** | Criação manual ou importação de planilha XLSX/CSV, com **opções por refeição** (Opção 1, 2, 3…, quantas quiser) para planos que oferecem alternativas |
 | **Chat** | Registro em linguagem natural e perguntas sobre o plano, as metas e o histórico |
 | **Dashboard** | Visões de dia, semana e mês: aderência, médias, sequências, melhor e pior dia, peso |
 | **Perfil** | Metas de calorias, macros e água; macros calculados a partir das calorias quando não informados; **esconder calorias e gramas** no app todo |

@@ -1,54 +1,63 @@
 /**
  * Opções dentro de uma refeição do plano.
  *
- * Um plano de nutricionista costuma oferecer alternativas para a mesma refeição
- * ("Opção 1: arroz, feijão e frango", "Opção 2: macarrão com carne"). Os itens
- * guardam o nome da opção; itens sem nome são a base da refeição e contam sempre.
+ * Planos de nutricionista costumam oferecer alternativas para a mesma refeição
+ * ("Opção 1: arroz, feijão e frango", "Opção 2: macarrão com carne"). A opção é
+ * uma entidade da refeição (com posição), não um texto escrito à mão: o nome é
+ * sempre "Opção N", na ordem, e o plano pode ter quantas opções quiser.
  */
-export type OptionItemLike = { id: string; optionLabel: string | null };
+export type OptionItemLike = { id: string; optionId: string | null };
+export type PlanOptionLike = { id: string; position: number };
 
-export type OptionGroup<T> = { label: string | null; items: T[] };
+export type OptionGroup<T> = { key: string; label: string | null; optionId: string | null; items: T[] };
 
-export function groupByOption<T extends OptionItemLike>(items: T[]): OptionGroup<T>[] {
-  const groups = new Map<string, OptionGroup<T>>();
-  for (const it of items) {
-    const key = (it.optionLabel ?? "").trim();
-    const g = groups.get(key);
-    if (g) g.items.push(it);
-    else groups.set(key, { label: key || null, items: [it] });
+export const optionLabel = (position: number) => `Opção ${position}`;
+
+const byPosition = (a: PlanOptionLike, b: PlanOptionLike) => a.position - b.position;
+
+/**
+ * Agrupa os itens da refeição: primeiro os que não têm opção (base), depois as
+ * opções na ordem da posição. Opção vazia também aparece — é onde o próximo
+ * item vai entrar.
+ */
+export function groupByOption<T extends OptionItemLike>(items: T[], options: PlanOptionLike[]): OptionGroup<T>[] {
+  const groups: OptionGroup<T>[] = [];
+  const base = items.filter((i) => !i.optionId);
+  if (base.length) groups.push({ key: "base", label: null, optionId: null, items: base });
+  for (const o of [...options].sort(byPosition)) {
+    groups.push({ key: o.id, label: optionLabel(o.position), optionId: o.id, items: items.filter((i) => i.optionId === o.id) });
   }
-  return [...groups.values()];
+  return groups;
 }
 
 /** A refeição oferece alternativas? */
-export const hasOptions = (items: OptionItemLike[]) => items.some((i) => (i.optionLabel ?? "").trim());
+export const hasOptions = (options: PlanOptionLike[]) => options.length > 0;
 
 /**
- * Quantos itens do plano contam naquele dia.
+ * Itens do plano que contam naquele dia.
  *
  * Sem opções, contam todos. Com opções, contam os itens de base (sem opção) e os
  * da opção usada no dia — a que tem registros; sem registro, a primeira. Assim,
- * comer uma opção vale 100% da refeição, e não 1/3 dela.
+ * comer uma opção vale 100% da refeição, e não 1/5 dela.
  */
-export function plannedItemsForDay(meals: { items: OptionItemLike[] }[], loggedIds: Set<string>): Set<string> {
+export function plannedItemsForDay(
+  meals: { items: OptionItemLike[]; options: PlanOptionLike[] }[], loggedIds: Set<string>,
+): Set<string> {
   const counted = new Set<string>();
   for (const meal of meals) {
-    const groups = groupByOption(meal.items);
-    for (const g of groups) {
-      if (g.label === null) g.items.forEach((i) => counted.add(i.id));
-    }
-    const options = groups.filter((g) => g.label !== null);
-    if (!options.length) continue;
-    let chosen = options[0];
+    for (const it of meal.items) if (!it.optionId) counted.add(it.id);
+    if (!meal.options.length) continue;
+    const order = [...meal.options].sort(byPosition);
+    let chosen = order[0];
     let best = -1;
-    for (const g of options) {
-      const used = g.items.filter((i) => loggedIds.has(i.id)).length;
-      if (used > best) { best = used; chosen = g; }
+    for (const o of order) {
+      const used = meal.items.filter((i) => i.optionId === o.id && loggedIds.has(i.id)).length;
+      if (used > best) { best = used; chosen = o; }
     }
-    chosen.items.forEach((i) => counted.add(i.id));
+    for (const it of meal.items) if (it.optionId === chosen.id) counted.add(it.id);
   }
   return counted;
 }
 
-export const plannedCountForDay = (meals: { items: OptionItemLike[] }[], loggedIds: Set<string>) =>
+export const plannedCountForDay = (meals: { items: OptionItemLike[]; options: PlanOptionLike[] }[], loggedIds: Set<string>) =>
   plannedItemsForDay(meals, loggedIds).size;

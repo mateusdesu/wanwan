@@ -117,16 +117,16 @@ export async function undoMeal(userId: string, date: string, mealId: string) {
 }
 
 /** Itens de uma opção ("Opção 1") da refeição. */
-const inOption = <T extends { optionLabel: string | null }>(items: T[], label: string) =>
-  items.filter((i) => (i.optionLabel ?? "").trim() === label.trim());
+const inOption = <T extends { optionId: string | null }>(items: T[], optionId: string) =>
+  items.filter((i) => i.optionId === optionId);
 
 /**
  * Marca uma opção da refeição como comida. As outras opções ficam intocadas: no
  * cálculo do dia vale a opção usada, então comer a opção 2 não "deve" a 1.
  */
-export async function markOptionDone(userId: string, date: string, mealId: string, label: string) {
+export async function markOptionDone(userId: string, date: string, mealId: string, optionId: string) {
   const { meal, items } = await mealItems(userId, mealId);
-  for (const it of inOption(items, label)) {
+  for (const it of inOption(items, optionId)) {
     await upsertPlanLog(userId, date, it.id, {
       status: "planned_done", mealType: meal.name, description: it.description, quantity: num(it.quantity), foodId: it.foodId,
       kcal: num(it.kcal), protein: num(it.protein), carbs: num(it.carbs), fat: num(it.fat),
@@ -135,9 +135,9 @@ export async function markOptionDone(userId: string, date: string, mealId: strin
 }
 
 /** Desfaz só as marcações daquela opção. */
-export async function undoOption(userId: string, date: string, mealId: string, label: string) {
+export async function undoOption(userId: string, date: string, mealId: string, optionId: string) {
   const { items } = await mealItems(userId, mealId);
-  const ids = inOption(items, label).map((i) => i.id);
+  const ids = inOption(items, optionId).map((i) => i.id);
   if (!ids.length) return;
   await db.delete(foodLogs).where(and(eq(foodLogs.userId, userId), eq(foodLogs.date, date), inArray(foodLogs.planItemId, ids)));
 }

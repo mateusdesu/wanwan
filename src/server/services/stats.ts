@@ -16,8 +16,7 @@ export async function loadRange(userId: string, days: string[], today: string) {
   const meals = plan?.meals ?? [];
   // com opções, o plano do dia é a opção usada (não a soma de todas as alternativas)
   const planned = (date: string) =>
-    plannedItemsForDay(meals, new Set(logs.filter((l) => l.date === date && l.planItemId).map((l) => l.planItemId!)));
-  const summaries = summarizeRange(days, logs, planned, today);
+    plannedItemsForDay(meals, new Set(logs.filter((l) => l.date === date && l.planItemId).map((l) => l.planItemId!)));  const summaries = summarizeRange(days, logs, planned, today);
   return { plan, logs, profile, summaries, plannedCount, water };
 }
 

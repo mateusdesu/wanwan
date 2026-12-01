@@ -143,8 +143,8 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
           plan.meals.map((meal) => {
             const marked = meal.items.filter((it) => byItem.has(it.id)).length;
             const allMarked = meal.items.length > 0 && marked === meal.items.length;
-            const groups = groupByOption(meal.items);
-            const options = hasOptions(meal.items) ? groups.filter((g) => g.label !== null) : [];
+            const groups = groupByOption(meal.items, meal.options);
+            const options = hasOptions(meal.options) ? meal.options : [];
             return (
               <section key={meal.id}>
                 <div className="mb-2 px-4">
@@ -179,21 +179,24 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
                     const groupMarked = g.items.filter((it) => byItem.has(it.id)).length;
                     const groupAll = g.items.length > 0 && groupMarked === g.items.length;
                     return (
-                      <Fragment key={g.label ?? "base"}>
+                      <Fragment key={g.key}>
                         {g.label !== null && (
                           <li className="flex items-center justify-between gap-2 pt-3">
                             <span className="text-sm font-semibold text-brand">{g.label}</span>
-                            <form action={groupAll ? undoOption.bind(null, date, meal.id, g.label) : markOption.bind(null, date, meal.id, g.label)}>
-                              <SubmitButton
-                                className="btn-ghost !min-h-8 !px-2.5 !text-xs"
-                                label={groupAll ? `Desfazer ${g.label} de ${meal.name}` : `Marcar ${g.label} de ${meal.name} como comida`}
-                              >
-                                {groupAll ? <RotateCcw size={14} aria-hidden /> : <Check size={14} aria-hidden />}
-                                {groupAll ? "Desfazer" : "Comi esta opção"}
-                              </SubmitButton>
-                            </form>
+                            {g.optionId && (
+                              <form action={groupAll ? undoOption.bind(null, date, meal.id, g.optionId) : markOption.bind(null, date, meal.id, g.optionId)}>
+                                <SubmitButton
+                                  className="btn-ghost !min-h-8 !px-2.5 !text-xs"
+                                  label={groupAll ? `Desfazer ${g.label} de ${meal.name}` : `Marcar ${g.label} de ${meal.name} como comida`}
+                                >
+                                  {groupAll ? <RotateCcw size={14} aria-hidden /> : <Check size={14} aria-hidden />}
+                                  {groupAll ? "Desfazer" : "Comi esta opção"}
+                                </SubmitButton>
+                              </form>
+                            )}
                           </li>
                         )}
+                        {g.items.length === 0 && g.label !== null && <li className="py-2 text-xs text-muted">Sem itens nesta opção.</li>}
                         {g.items.map((it) => {
                           const l = byItem.get(it.id);
                           const sub = l?.status === "substituted" ? portionText(l.quantity, "g", l.kcal, d) : "";

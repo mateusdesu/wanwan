@@ -16,7 +16,7 @@ import { getProfile, getWeights } from "./profile";
 import { loadRange } from "./stats";
 import { averageAdherence, averageMacros, currentStreak } from "@/lib/stats";
 import { displayOf, type Display } from "@/lib/display";
-import { groupByOption } from "@/lib/plan-options";
+import { groupByOption, optionLabel } from "@/lib/plan-options";
 
 export type ChatTurn = { role: "user" | "assistant"; content: string };
 export type ChatAction = { kind: "logged" | "plan" | "water" | "removed"; text: string };
@@ -53,7 +53,7 @@ function planContext(plan: FullPlan | null, refs: Refs, byItem: Map<string, { st
   const lines = [`Plano ativo: "${plan.name}"`];
   for (const m of plan.meals) {
     lines.push(`- ${m.name}${m.time ? ` (${m.time.slice(0, 5)})` : ""}:`);
-    for (const g of groupByOption(m.items)) {
+    for (const g of groupByOption(m.items, m.options)) {
       if (g.label) lines.push(`  [${g.label}]`);
       for (const it of g.items) {
         const ref = refs.add("P", it.id);
@@ -328,7 +328,10 @@ function makeTools(ctx: Ctx) {
             agua_ml: profile.waterTargetMl,
           } : null,
           agua_ml: water.get(d) ?? 0,
-          itens_do_plano: plan?.meals.flatMap((m) => m.items.map((i) => ({ ref: ctx.refs.add("P", i.id), refeicao: m.name, opcao: i.optionLabel ?? undefined, item: i.description, status: byItem.get(i.id) ? statusLabel[byItem.get(i.id)!.status] : "pendente" }))) ?? [],
+          itens_do_plano: plan?.meals.flatMap((m) => m.items.map((i) => {
+            const opt = m.options.find((o) => o.id === i.optionId);
+            return { ref: ctx.refs.add("P", i.id), refeicao: m.name, opcao: opt ? optionLabel(opt.position) : undefined, item: i.description, status: byItem.get(i.id) ? statusLabel[byItem.get(i.id)!.status] : "pendente" };
+          })) ?? [],
           registros: logs.map((l) => ({
             ref: ctx.refs.add("L", l.id), descricao: l.description, refeicao: l.mealType, status: statusLabel[l.status],
             g: p.hideGrams ? undefined : l.quantity, kcal: p.hideKcal ? undefined : r(l.kcal),
