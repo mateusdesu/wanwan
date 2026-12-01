@@ -83,7 +83,7 @@ export function ChatClient({ persona = false, userId }: { persona?: boolean; use
         signal: ctl.signal,
       });
       if (stale()) return;
-      if (res.status === 401) { clearChatHistory(); return router.replace("/login"); } // sessão expirada: a conversa não pode reaparecer depois
+      if (res.status === 401) { restored.current = false; clearChatHistory(); setMessages([]); return router.replace("/login"); } // sessão expirada: a conversa não pode reaparecer depois
       const data = (await res.json().catch(() => ({}))) as { reply?: string; actions?: Action[]; error?: string };
       if (stale()) return;
       if (!res.ok || !data.reply) {
