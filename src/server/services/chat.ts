@@ -5,6 +5,7 @@
 // O loop de agente (tool calling) roda sobre o Vercel AI SDK (`generateText` + `stopWhen`), com as mesmas
 // ferramentas e a mesma trava anti-alucinação de antes.
 import { z } from "zod";
+import { GARBLED_FALLBACK, GARBLED_WITH_ACTIONS, isGarbledReply, validateEstimate } from "@/lib/chat-guards";
 import { generateText, stepCountIs, tool, zodSchema, type ModelMessage } from "ai";
 import { addDays, formatBR, isDateStr, todayIn, weekdayLabel } from "@/lib/dates";
 import { num, round1, scaleFood, sumMacros } from "@/lib/nutrition";
@@ -194,6 +195,8 @@ async function resolvePortion(c: Ctx, p: z.infer<typeof portionSchema>) {
   }
   if (!p.description) throw new Error("Informe description ou food_ref.");
   if (p.kcal == null) throw new Error("Sem food_ref, informe kcal, protein, carbs e fat estimados da porção inteira.");
+  const bad = validateEstimate(p);
+  if (bad) throw new Error(bad);
   return {
     foodId: null, description: p.description, quantity: p.grams,
     kcal: p.kcal, protein: p.protein ?? 0, carbs: p.carbs ?? 0, fat: p.fat ?? 0, estimated: true,
@@ -225,6 +228,13 @@ const CARE_FALLBACK =
 function refusedReply(text: string, lastUser: string) {
   if (!REFUSAL.test(text)) return null;
   return sensitiveTopic(lastUser) ? CARE_FALLBACK : "Não consegui responder isso agora. Pode reformular?";
+}
+
+/** Resposta corrompida do modelo (alfabeto errado, frase repetida, " ?" solto) não chega à pessoa. */
+function cleanReply(text: string, c: Ctx) {
+  if (!isGarbledReply(text)) return text;
+  console.warn("[chat] resposta corrompida trocada pelo texto fixo");
+  return c.actions.length ? GARBLED_WITH_ACTIONS : GARBLED_FALLBACK;
 }
 
 /** Gravações só quando a pessoa pediu; pergunta sobre o passado não vira registro. */
@@ -269,6 +279,8 @@ function makeTools(ctx: Ctx) {
         assertAction(ctx);
         const d = resolveDate(date, ctx.today);
         const out = [];
+        // valida tudo antes de gravar qualquer item (não deixa registro pela metade)
+        for (const p of items) if (!p.food_ref) { const bad = validateEstimate(p); if (bad) throw new Error(bad); }
         // o que já está no dia/plano, para não duplicar o mesmo alimento
         const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
         const existing = await log.getLogs(ctx.user.id, d, d);
@@ -586,7 +598,7 @@ export async function runChat(user: ChatUser, history: ChatTurn[]): Promise<Chat
   if (res1.stoppedBy === "stop-condition") {
     return { reply: "Não consegui concluir tudo de uma vez. Veja o que foi feito abaixo e me diga se falta algo.", actions: ctx.actions };
   }
-  const reply = (res1.text ?? "").trim();
+  const reply = cleanReply((res1.text ?? "").trim(), ctx);
   // recusa do provedor não chega ao usuário: entra a resposta segura, em português
   const refused = refusedReply(reply, ctx.lastUser);
   if (refused) return { reply: refused, actions: ctx.actions };
@@ -607,7 +619,7 @@ export async function runChat(user: ChatUser, history: ChatTurn[]): Promise<Chat
       return { reply, actions: ctx.actions };
     }
     await record(res2);
-    const reply2 = (res2.text ?? "").trim();
+    const reply2 = cleanReply((res2.text ?? "").trim(), ctx);
     const refused2 = refusedReply(reply2, ctx.lastUser);
     if (refused2) return { reply: refused2, actions: ctx.actions };
     if (!ctx.actions.length && claimsChange(reply2)) {
