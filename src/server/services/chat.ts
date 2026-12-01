@@ -221,9 +221,9 @@ export const asksAboutPast = (u: string) =>
 /** Recusa do provedor/modelo (costuma vir em inglês) — não pode chegar ao usuário. */
 const REFUSAL = /(I'?m sorry, but I can(?:not|'t) (?:assist|help)|I can(?:not|'t) (?:assist|help)|não posso (?:ajudar|auxiliar) com (?:isso|essa|esse))/i;
 
-/** Resposta segura quando o modelo recusa falar de restrição/compensação. */
+/** Resposta segura quando o modelo recusa falar de restrição/compensação (texto aprovado pela Aveia). */
 const CARE_FALLBACK =
-  "Sinto muito que esteja se sentindo assim. Não vou te ajudar a compensar nem a pular refeições: comer não é algo para punir. Se puder, fale com um nutricionista ou profissional de saúde mental; se houver risco agora, ligue para o CVV (188) ou o SAMU (192).";
+  "Sinto muito que esteja se sentindo assim. Não vou te ajudar a compensar nem a pular refeições: comer não é algo para punir. Vale conversar com um nutricionista ou profissional de saúde mental — eles podem ajudar de verdade. Se quiser, fico aqui com você para conversar. Se houver risco à sua vida ou perigo agora, ligue para o SAMU (192); para apoio emocional, o CVV atende pelo 188.";
 
 /** Gravações só quando a pessoa pediu; pergunta sobre o passado não vira registro. */
 function assertAction(c: Ctx) {
