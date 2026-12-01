@@ -36,6 +36,8 @@ export function ChatClient({ persona = false }: { persona?: boolean }) {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
+  // respostas que chegam depois de "Nova conversa" não podem ressuscitar a conversa antiga
+  const generation = useRef(0);
 
   useEffect(() => {
     try {
@@ -57,18 +59,26 @@ export function ChatClient({ persona = false }: { persona?: boolean }) {
   async function send(text: string) {
     const content = text.trim();
     if (!content || loading) return;
+    const my = ++generation.current;
     const next: Msg[] = [...messages, { role: "user", content }];
     setMessages(next);
     setInput("");
     setLoading(true);
+    // prazo: sem isso, uma chamada pendurada deixa os pontinhos para sempre
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 95_000);
+    const stale = () => my !== generation.current;
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ messages: next.filter((m) => !m.error).map(({ role, content }) => ({ role, content })) }),
+        signal: ctl.signal,
       });
+      if (stale()) return;
       if (res.status === 401) return router.replace("/login");
       const data = (await res.json().catch(() => ({}))) as { reply?: string; actions?: Action[]; error?: string };
+      if (stale()) return;
       if (!res.ok || !data.reply) {
         setMessages([...next, { role: "assistant", content: data.error ?? "Não consegui responder agora.", error: true }]);
       } else {
@@ -76,9 +86,11 @@ export function ChatClient({ persona = false }: { persona?: boolean }) {
         if (data.actions?.length) router.refresh(); // atualiza "Hoje"/"Plano" quando algo foi registrado
       }
     } catch {
-      setMessages([...next, { role: "assistant", content: "Sem conexão. Tente novamente.", error: true }]);
+      if (stale()) return;
+      setMessages([...next, { role: "assistant", content: ctl.signal.aborted ? "A resposta demorou demais. Tente enviar de novo." : "Sem conexão. Tente novamente.", error: true }]);
     } finally {
-      setLoading(false);
+      clearTimeout(timer);
+      if (!stale()) setLoading(false);
     }
   }
 
@@ -87,7 +99,7 @@ export function ChatClient({ persona = false }: { persona?: boolean }) {
       <header className="flex items-center justify-between gap-3 pb-4">
         <h1 className="title-large">{persona ? "Wanwan" : "Chat"}</h1>
         {messages.length > 0 && (
-          <button className="btn-plain" onClick={() => setMessages([])}><SquarePen size={18} aria-hidden />Nova conversa</button>
+          <button className="btn-plain" onClick={() => { generation.current++; setMessages([]); setLoading(false); }}><SquarePen size={18} aria-hidden />Nova conversa</button>
         )}
       </header>
 
