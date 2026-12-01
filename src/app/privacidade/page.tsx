@@ -84,7 +84,7 @@ export default function PrivacyPage() {
         <p className={p}>Se achar que algo não está certo, você também pode reclamar à ANPD (Autoridade Nacional de Proteção de Dados).</p>
 
         <p className="mt-6 text-xs text-muted">Última atualização: dezembro de 2026 (versão {CONSENT_VERSION})</p>
-        <p className="mt-4 text-sm"><Link href="/login" className="font-semibold text-brand">Voltar</Link></p>
+        <p className="mt-4 text-sm"><Link href="/consentimento" className="font-semibold text-brand">Voltar</Link></p>
       </main>
     </div>
   );
