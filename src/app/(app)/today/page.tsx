@@ -91,7 +91,8 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
             <div className="relative w-[46%] max-w-48 shrink-0">
               <div className="glow pointer-events-none absolute -inset-4" aria-hidden />
               {/* a key por dia evita que ela comemore só porque você trocou de data */}
-              <Bowl key={date} kcal={total.kcal} target={kcalTarget} protein={total.protein} carbs={total.carbs} fat={total.fat} />
+              <Bowl key={date} kcal={total.kcal} target={kcalTarget} protein={total.protein} carbs={total.carbs} fat={total.fat}
+                lines={d.hideKcal ? ["Nham!", "Tô gostando do dia.", "Hihi, faz cócegas!"] : undefined} />
             </div>
           </div>
           {!d.hideGrams && (
