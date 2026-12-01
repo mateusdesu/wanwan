@@ -24,7 +24,7 @@ const ZERO_KCAL_OK = /\b(agua|cha|cafe|cafezinho|espresso|mate|chimarrao|zero|di
 const MAX_KCAL_PER_GRAM = 9.5; // gordura pura ~9
 const MIN_GRAMS = 0.1; // pitada de sal
 const MAX_GRAMS = 3000; // acima disso é quase sempre erro de digitação
-const ALCOHOL = /(cerveja|chope|vinho|caipirinha|cachaca|vodka|whisky|gin|rum|licor|espumante|champanhe|drink)/; // álcool (7 kcal/g) não aparece nos macros
+const ALCOHOL = /\b(cerveja|chope|vinho|caipirinha|cachaca|vodka|whisky|gin|rum|licor|espumante|champanhe|drink)\b/; // álcool (7 kcal/g) não aparece nos macros
 
 export type Estimate = { description?: string | null; grams: number; kcal?: number | null; protein?: number | null; carbs?: number | null; fat?: number | null };
 
