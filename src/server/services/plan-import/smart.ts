@@ -92,7 +92,6 @@ async function importWithAi(userId: string, sheets: Sheet[], deps: Deps): Promis
     ],
     json: true,
     maxTokens: 8000,
-    temperature: 0,
     timeoutMs: 120_000,
   });
 

@@ -20,6 +20,7 @@ export const viewport: Viewport = {
   ],
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover", // sem isto, env(safe-area-inset-*) vale 0 no iPhone
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

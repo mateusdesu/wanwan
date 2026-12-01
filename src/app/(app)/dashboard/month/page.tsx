@@ -5,10 +5,9 @@ import { averageAdherence, averageMacros, currentStreak, longestStreak } from "@
 import { DateNav, SubmitButton } from "@/components/ui";
 import { saveWeight } from "@/app/actions/profile";
 
-export const metadata = { title: "Dashboard mensal" };
+export const metadata = { title: "Resumo do mês" };
 
-const cell = (a: number | null, has: boolean) =>
-  !has || a === null ? "bg-border/60" : a >= 90 ? "bg-brand text-on-brand" : a >= 70 ? "bg-brand/45" : a >= 40 ? "bg-carbs/45" : "bg-over/30";
+const days = (n: number) => `${n} ${n === 1 ? "dia" : "dias"}`;
 
 export default async function MonthDashboard({ searchParams }: PageProps<"/dashboard/month">) {
   const { user, today, date } = await pageContext(searchParams);
@@ -33,36 +32,49 @@ export default async function MonthDashboard({ searchParams }: PageProps<"/dashb
 
   return (
     <div className="grid gap-4 lg:grid-cols-5 lg:items-start lg:gap-6">
-      <div className="lg:col-span-5"><DateNav base="/dashboard/month" date={date} prev={addMonths(date, -1)} next={addMonths(date, 1)} label={monthLabel(date)} /></div>
+      <div className="lg:col-span-5"><DateNav base="/dashboard/month" prev={addMonths(date, -1)} next={addMonths(date, 1)} label={monthLabel(date)} /></div>
 
-      <section className="grid grid-cols-2 gap-3 lg:col-span-5 lg:grid-cols-4 lg:gap-4">
-        <div className="card"><div className="text-xs text-muted">Aderência média</div><div className="figure text-2xl font-semibold">{adh === null ? "—" : `${adh}%`}</div></div>
-        <div className="card"><div className="text-xs text-muted">Média kcal/dia</div><div className="figure text-2xl font-semibold">{Math.round(avg.kcal)}</div></div>
-        <div className="card"><div className="text-xs text-muted">Sequência atual</div><div className="figure text-2xl font-semibold">{currentStreak(summaries, today)} d</div></div>
-        <div className="card"><div className="text-xs text-muted">Maior sequência</div><div className="figure text-2xl font-semibold">{longestStreak(summaries)} d</div></div>
+      <dl className="grid grid-cols-2 gap-3 lg:col-span-5 lg:grid-cols-4 lg:gap-4">
+        {[
+          { label: "Aderência média", value: adh === null ? "—" : `${adh}%` },
+          { label: "Média por dia", value: `${Math.round(avg.kcal)} kcal` },
+          { label: "Sequência atual", value: days(currentStreak(summaries, today)) },
+          { label: "Maior sequência", value: days(longestStreak(summaries)) },
+        ].map((x) => (
+          <div key={x.label} className="card"><dt className="text-xs text-muted">{x.label}</dt><dd className="figure text-2xl font-semibold">{x.value}</dd></div>
+        ))}
+      </dl>
+
+      <section className="card space-y-3 lg:col-span-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3"><h2 className="section-title">Aderência</h2><span className="text-xs text-muted">{days(logged)} com registro</span></div>
+        <div className="grid grid-cols-7 gap-1 text-center text-2xs text-muted" aria-hidden>{["S", "T", "Q", "Q", "S", "S", "D"].map((d, i) => <span key={i}>{d}</span>)}</div>
+        <ol className="grid grid-cols-7 gap-1">
+          {Array.from({ length: offset }).map((_, i) => <li key={`o${i}`} aria-hidden />)}
+          {summaries.map((s) => {
+            const value = s.hasLogs ? s.adherence : null;
+            const day = Number(s.date.slice(8));
+            return (
+              <li key={s.date} className={`relative flex aspect-square items-center justify-center overflow-hidden rounded-lg bg-fill text-xs ${s.date === today ? "ring-2 ring-foreground" : ""}`}>
+                {/* o comprimento da barra é a aderência: não depende de cor e não cruza o número */}
+                {value !== null && (
+                  <span aria-hidden className="absolute inset-x-1.5 bottom-1.5 h-1 overflow-hidden rounded-full bg-card">
+                    <span className="block h-full rounded-full bg-brand" style={{ width: `${value}%` }} />
+                  </span>
+                )}
+                <span aria-hidden className={`figure relative ${value === null ? "text-muted" : "font-semibold"}`}>{day}</span>
+                <span className="sr-only">Dia {day}: {value === null ? "sem dados" : `${value}% de aderência`}</span>
+              </li>
+            );
+          })}
+        </ol>
+        <p className="text-xs text-muted">A barra de cada dia mostra a parte do plano cumprida.</p>
       </section>
 
-      <section className="card space-y-2 lg:col-span-2">
-        <div className="flex justify-between"><h2 className="font-semibold">Calendário de aderência</h2><span className="text-xs text-muted">{logged} dias registrados</span></div>
-        <div className="grid grid-cols-7 gap-1 text-center text-[10px] text-muted">{["S", "T", "Q", "Q", "S", "S", "D"].map((d, i) => <span key={i}>{d}</span>)}</div>
-        <div className="grid grid-cols-7 gap-1">
-          {Array.from({ length: offset }).map((_, i) => <div key={`o${i}`} />)}
-          {summaries.map((s, i) => (
-            <div key={s.date} title={s.adherence === null ? "Sem dados" : `${s.adherence}%`} style={{ "--delay": `${i * 0.012}s` } as React.CSSProperties} className={`cell-in flex aspect-square items-center justify-center rounded-full text-[11px] lg:text-xs ${cell(s.adherence, s.hasLogs)} ${s.date === today ? "ring-2 ring-foreground" : ""}`}>
-              {Number(s.date.slice(8))}
-            </div>
-          ))}
-        </div>
-        <div className="flex items-center gap-2 text-[10px] text-muted">
-          <span className="h-3 w-3 rounded-full bg-over/30" />&lt;40 <span className="h-3 w-3 rounded-full bg-carbs/45" />40+ <span className="h-3 w-3 rounded-full bg-brand/45" />70+ <span className="h-3 w-3 rounded-full bg-brand" />90+
-        </div>
-      </section>
-
-      <section className="card space-y-2 lg:col-span-3">
-        <div className="flex justify-between"><h2 className="font-semibold">Peso</h2><span className="text-xs text-muted">{delta === null ? "" : `${delta > 0 ? "+" : ""}${delta.toFixed(1)} kg no mês`}</span></div>
+      <section className="card space-y-3 lg:col-span-3">
+        <div className="flex items-baseline justify-between gap-3"><h2 className="section-title">Peso</h2><span className="text-xs text-muted">{delta === null ? "" : `${delta > 0 ? "+" : ""}${delta.toFixed(1)} kg no mês`}</span></div>
         {weights.length > 0 ? (
           <>
-            <div className="fade-in relative h-28 lg:h-44" role="img" aria-label={`Tendência de peso: último ${weights[weights.length - 1].weightKg.toFixed(1)} kg`}>
+            <div className="relative h-28 lg:h-44" role="img" aria-label={`Tendência de peso: último ${weights[weights.length - 1].weightKg.toFixed(1)} kg`}>
               {/* linha de base tracejada + linha do peso; os pontos são HTML para não deformar */}
               <div className="absolute inset-x-0 bottom-0 border-t border-dashed border-border" />
               <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
@@ -72,16 +84,16 @@ export default async function MonthDashboard({ searchParams }: PageProps<"/dashb
                 <span
                   key={i}
                   title={`${p.kg.toFixed(1)} kg`}
-                  className="pop absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-brand"
-                  style={{ left: `${p.x}%`, top: `${p.y}%`, animationDelay: `${0.2 + i * 0.05}s` }}
+                  className="absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-brand"
+                  style={{ left: `${p.x}%`, top: `${p.y}%` }}
                 />
               ))}
             </div>
             <div className="flex justify-between text-xs text-muted"><span>{wMin.toFixed(1)} kg</span><span>último: {weights[weights.length - 1].weightKg.toFixed(1)} kg</span><span>{wMax.toFixed(1)} kg</span></div>
           </>
-        ) : <p className="text-xs text-muted">Sem pesagens neste mês.</p>}
-        <form action={saveWeight.bind(null, today)} className="flex gap-2">
-          <input className="input" name="weight" type="number" step="0.1" inputMode="decimal" placeholder="Peso de hoje (kg)" required />
+        ) : <p className="text-sm text-muted">Sem pesagens neste mês.</p>}
+        <form action={saveWeight.bind(null, today)} className="flex items-end gap-2">
+          <label className="field-label min-w-0 flex-1">Peso de hoje (kg)<input className="input" name="weight" type="number" step="0.1" inputMode="decimal" placeholder="Ex.: 68,5" required /></label>
           <SubmitButton>Salvar</SubmitButton>
         </form>
       </section>

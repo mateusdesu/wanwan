@@ -12,7 +12,7 @@ PWA de acompanhamento de plano alimentar: monte ou importe seu plano, registre o
 <p align="center">
   <img src="docs/screenshots/hoje.png" width="270" alt="Tela Hoje: calorias, macros e refeições do dia">
   <img src="docs/screenshots/semana.png" width="270" alt="Dashboard semanal com calorias por dia e aderência">
-  <img src="docs/screenshots/chat.png" width="270" alt="Chat com IA respondendo sobre o dia e o que falta do plano">
+  <img src="docs/screenshots/chat.png" width="270" alt="Chat com IA registrando uma fatia de pizza no jantar">
 </p>
 
 <p align="center">

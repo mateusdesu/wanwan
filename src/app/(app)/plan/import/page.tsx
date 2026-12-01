@@ -8,18 +8,22 @@ export const maxDuration = 120; // a leitura por IA de planilhas grandes pode le
 export default function ImportPage() {
   return (
     <div className="space-y-4 lg:max-w-2xl">
-      <Link href="/plan" className="link-quiet group text-sm"><ChevronLeft size={16} className="transition-transform duration-200 group-hover:-translate-x-0.5" aria-hidden />Voltar</Link>
-      <h1 className="text-xl font-bold lg:text-3xl">Importar planilha</h1>
-      <div className="card space-y-2 text-sm text-muted">
-        <p>Envie sua planilha <b>XLSX</b> ou <b>CSV</b> (até 5 MB), <b>em qualquer formato</b>.</p>
-        <p>
-          Se ela tiver as colunas <code>Refeição</code> e <code>Alimento</code> (+ Horário, Quantidade, Unidade, Kcal, Proteína, Carboidrato, Gordura),
-          a leitura é imediata. Caso contrário, a <b>IA interpreta</b> o conteúdo e completa os valores que faltarem (tabela TACO ou estimativa).
-        </p>
-        <p>Você poderá revisar e editar o plano depois. Importação de PDF ainda não está disponível.</p>
-        <p className="text-xs">O conteúdo da planilha é enviado a um provedor de IA (sem retenção de dados) apenas quando ela não está no padrão.</p>
-      </div>
+      <header>
+        <Link href="/plan" className="btn-plain -ml-1.5"><ChevronLeft size={22} aria-hidden />Plano</Link>
+        <h1 className="title-large">Importar planilha</h1>
+      </header>
       <ImportForm />
+      <div className="space-y-2 px-4 text-sm text-muted">
+        <p>Aceita XLSX ou CSV de até 5 MB, em qualquer formato. PDF ainda não.</p>
+        <p>
+          Com as colunas <b>Refeição</b> e <b>Alimento</b> (e, se tiver, Horário, Quantidade, Unidade, Kcal, Proteína, Carboidrato e Gordura),
+          a leitura é imediata.
+        </p>
+        <p>
+          Fora desse padrão, o conteúdo é enviado a um provedor de IA, sem retenção de dados. A IA interpreta a planilha e completa o que faltar
+          com a tabela TACO ou com estimativas. Depois você revisa o plano.
+        </p>
+      </div>
     </div>
   );
 }

@@ -23,16 +23,16 @@ export default function LoginPage() {
 
   return (
     <form method="post" onSubmit={onSubmit} className="card space-y-3">
-      <h2 className="text-lg font-semibold">Entrar</h2>
-      <input className="input" name="email" type="email" placeholder="E-mail" autoComplete="email" required />
-      <input className="input" name="password" type="password" placeholder="Senha" autoComplete="current-password" required />
+      <h1 className="section-title">Entrar</h1>
+      <label className="field-label">E-mail<input className="input" name="email" type="email" placeholder="nome@exemplo.com" autoComplete="email" required /></label>
+      <label className="field-label">Senha<input className="input" name="password" type="password" autoComplete="current-password" required /></label>
       {error && <p className="text-sm text-over" role="alert">{error}</p>}
       <button className="btn w-full" disabled={loading}>{loading ? "Entrando…" : "Entrar"}</button>
       <p className="text-center text-sm">
-        <Link href="/forgot-password" className="text-muted underline">Esqueci minha senha</Link>
+        <Link href="/forgot-password" className="inline-block py-3 font-semibold text-brand">Esqueci minha senha</Link>
       </p>
       <p className="text-center text-sm text-muted">
-        Não tem conta? <Link href="/register" className="text-brand underline">Criar conta</Link>
+        Não tem conta? <Link href="/register" className="inline-block py-3 font-semibold text-brand">Criar conta</Link>
       </p>
     </form>
   );

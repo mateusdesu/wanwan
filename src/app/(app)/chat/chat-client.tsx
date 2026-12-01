@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarCheck, Check, Droplet, MessageSquarePlus, SendHorizontal, Sparkles, Trash2 } from "lucide-react";
+import { ArrowUp, ArrowUpLeft, CalendarCheck, Check, Droplet, SquarePen, Trash2 } from "lucide-react";
 
 type Action = { kind: "logged" | "plan" | "water" | "removed"; text: string };
 type Msg = { role: "user" | "assistant"; content: string; actions?: Action[]; error?: boolean };
@@ -49,7 +49,9 @@ export function ChatClient() {
   }, []);
   useEffect(() => {
     try { sessionStorage.setItem(STORAGE, JSON.stringify(messages.slice(-40))); } catch { /* ignora */ }
-    bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    if (messages.length === 0) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    bottom.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "end" });
   }, [messages, loading]);
 
   async function send(text: string) {
@@ -81,38 +83,43 @@ export function ChatClient() {
   }
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-9rem)] max-w-3xl flex-col lg:min-h-[calc(100dvh-5rem)]">
-      <div className="flex items-center justify-between pb-3">
-        <h1 className="text-xl font-bold lg:text-3xl">Chat</h1>
+    <div className="mx-auto flex min-h-[calc(100dvh-8rem)] max-w-3xl flex-col lg:min-h-[calc(100dvh-5rem)]">
+      <header className="flex items-center justify-between gap-3 pb-4">
+        <h1 className="title-large">Chat</h1>
         {messages.length > 0 && (
-          <button className="link-quiet fade-in text-xs" onClick={() => setMessages([])}><MessageSquarePlus size={14} aria-hidden />Nova conversa</button>
+          <button className="btn-plain" onClick={() => setMessages([])}><SquarePen size={18} aria-hidden />Nova conversa</button>
         )}
-      </div>
+      </header>
 
       <div className="flex-1 space-y-3" aria-live="polite">
         {messages.length === 0 && (
-          <div className="card fade-in space-y-3 text-sm lg:p-7">
-            <p className="flex items-start gap-2"><Sparkles size={18} className="mt-px shrink-0 text-brand" aria-hidden />Conte o que você comeu ou pergunte sobre seu plano. Eu registro pra você.</p>
-            <div className="flex flex-wrap gap-2">
+          <div className="space-y-4">
+            <p className="px-4 text-muted">Escreva o que você comeu ou pergunte sobre o plano. A IA registra e responde.</p>
+            <ul className="card divide-y divide-border !py-1">
               {SUGGESTIONS.map((s) => (
-                <button key={s} className="btn-ghost btn-sm" onClick={() => send(s)}>{s}</button>
+                <li key={s}>
+                  <button className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 py-2.5 text-left active:opacity-50" onClick={() => send(s)}>
+                    {s}<ArrowUpLeft size={18} className="shrink-0 text-brand" aria-hidden />
+                  </button>
+                </li>
               ))}
-            </div>
-            <p className="text-xs text-muted">Posso errar nas quantidades: confira os registros. Não substituo nutricionista nem médico.</p>
+            </ul>
+            <p className="px-4 text-xs text-muted">A IA pode errar quantidades, então confira os registros. Ela não substitui nutricionista nem médico.</p>
           </div>
         )}
 
         {messages.map((m, i) => (
-          <div key={i} className={`msg-in flex ${m.role === "user" ? "msg-in-user justify-end" : "msg-in-bot justify-start"}`}>
-            <div className={`max-w-[85%] space-y-2 lg:max-w-[75%] rounded-3xl px-4 py-2.5 text-sm ${
-              m.role === "user" ? "bg-brand text-on-brand" : m.error ? "border border-over/40 bg-card text-over" : "card !p-3"
+          <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+            <div className={`max-w-[85%] space-y-2 rounded-[1.25rem] px-4 py-2.5 lg:max-w-[75%] ${
+              m.role === "user" ? "bg-brand text-on-brand" : m.error ? "border border-over bg-card text-over" : "bg-card"
             }`}>
+              <span className="sr-only">{m.role === "user" ? "Você:" : "Assistente:"}</span>
               <Text text={m.content} />
               {m.actions && m.actions.length > 0 && (
                 <ul className="space-y-1 border-t border-border pt-2 text-xs text-muted">
                   {m.actions.map((a, k) => {
                     const Icon = ICON[a.kind];
-                    return <li key={k} className="flex items-start gap-1.5"><Icon size={14} className="pop mt-px shrink-0 text-brand" style={{ animationDelay: `${0.15 + k * 0.08}s` }} aria-hidden />{a.text}</li>;
+                    return <li key={k} className="flex items-start gap-1.5"><Icon size={14} className="mt-0.5 shrink-0 text-brand" aria-hidden />{a.text}</li>;
                   })}
                 </ul>
               )}
@@ -121,27 +128,26 @@ export function ChatClient() {
         ))}
 
         {loading && (
-          <div className="card msg-in msg-in-bot flex w-fit items-center gap-1 !px-4 !py-3.5" role="status" aria-label="Pensando">
-            <span className="typing-dot h-1.5 w-1.5 rounded-full bg-muted" />
-            <span className="typing-dot h-1.5 w-1.5 rounded-full bg-muted" />
-            <span className="typing-dot h-1.5 w-1.5 rounded-full bg-muted" />
+          <div className="flex w-fit items-center gap-1.5 rounded-[1.25rem] bg-card px-4 py-4" role="status" aria-label="Respondendo">
+            <span className="typing-dot h-2 w-2 rounded-full bg-muted" />
+            <span className="typing-dot h-2 w-2 rounded-full bg-muted" />
+            <span className="typing-dot h-2 w-2 rounded-full bg-muted" />
           </div>
         )}
-        <div ref={bottom} />
+        <div ref={bottom} className="scroll-mb-40" />
       </div>
 
       <form
         onSubmit={(e) => { e.preventDefault(); send(input); }}
-        className="sticky bottom-[calc(env(safe-area-inset-bottom)+5.25rem)] mt-3 flex gap-2 rounded-full border border-border/80 bg-card/85 p-1.5 backdrop-blur-xl transition-[border-color,box-shadow] duration-200 focus-within:border-brand/60 focus-within:ring-2 focus-within:ring-brand/20 lg:bottom-6"
-        style={{ boxShadow: "0 12px 32px -14px rgb(40 34 18 / 0.3)" }}
+        className="bar sticky bottom-[calc(env(safe-area-inset-bottom)+4.75rem)] mt-3 flex items-center gap-1 rounded-full p-1 focus-within:!border-brand lg:bottom-6"
       >
         <input
-          className="input !border-transparent !bg-transparent focus:!ring-0 focus-visible:!outline-none" value={input} onChange={(e) => setInput(e.target.value)} maxLength={1500}
-          placeholder="Ex.: almocei 150 g de arroz e 1 filé de frango" aria-label="Mensagem"
+          className="min-h-11 min-w-0 flex-1 bg-transparent px-3.5 text-base outline-none placeholder:text-muted focus-visible:outline-none"
+          value={input} onChange={(e) => setInput(e.target.value)} maxLength={1500} enterKeyHint="send"
+          placeholder="O que você comeu?" aria-label="Mensagem"
         />
-        <button className="btn group" disabled={loading || !input.trim()}>
-          <SendHorizontal size={16} className="transition-transform duration-200 group-enabled:group-hover:translate-x-0.5" aria-hidden />
-          <span className="max-sm:sr-only">Enviar</span>
+        <button className="btn !h-11 !w-11 shrink-0 !p-0" disabled={loading || !input.trim()} aria-label="Enviar">
+          <ArrowUp size={22} strokeWidth={2.5} aria-hidden />
         </button>
       </form>
     </div>

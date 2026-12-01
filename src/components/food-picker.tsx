@@ -1,9 +1,17 @@
 "use client";
 import { useEffect, useState } from "react";
-import { PencilLine, Search, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { SubmitButton } from "./ui";
 
 type Food = { id: string; name: string; baseGrams: string; kcal: string; protein: string; carbs: string; fat: string };
+
+const MANUAL_FIELDS = [
+  { name: "grams", label: "Quantidade (g)" },
+  { name: "kcal", label: "Calorias (kcal)" },
+  { name: "protein", label: "Proteína (g)" },
+  { name: "carbs", label: "Carboidrato (g)" },
+  { name: "fat", label: "Gordura (g)" },
+];
 
 /**
  * Busca alimento (TACO/custom) + gramas, ou modo manual (descrição + macros).
@@ -18,7 +26,8 @@ export function FoodPicker({
   defaultGrams?: string;
 }) {
   const [q, setQ] = useState("");
-  const [results, setResults] = useState<Food[]>([]);
+  // guarda a que busca os resultados pertencem, para só dizer "nada encontrado" quando a resposta é da busca atual
+  const [found, setFound] = useState<{ q: string; items: Food[] }>({ q: "", items: [] });
   const [food, setFood] = useState<Food | null>(null);
   const [grams, setGrams] = useState(defaultGrams);
   const [manual, setManual] = useState(false);
@@ -30,12 +39,13 @@ export function FoodPicker({
     const t = setTimeout(() => {
       fetch(`/api/foods/search?q=${encodeURIComponent(q)}`, { signal: ctl.signal })
         .then((r) => (r.ok ? r.json() : []))
-        .then(setResults)
+        .then((items: Food[]) => setFound({ q, items }))
         .catch(() => {});
     }, 250);
     return () => { clearTimeout(t); ctl.abort(); };
   }, [q, food, manual]);
 
+  const searching = !food && q.trim().length >= 2;
   const preview = food ? (Number(food.kcal) * Number(grams || 0)) / Number(food.baseGrams) : 0;
 
   return (
@@ -44,64 +54,67 @@ export function FoodPicker({
         setError(null);
         try {
           await action(fd);
-          setQ(""); setFood(null); setGrams(defaultGrams); setResults([]);
+          setQ(""); setFood(null); setGrams(defaultGrams); setFound({ q: "", items: [] });
         } catch (e) {
-          setError(e instanceof Error ? e.message : "Erro ao salvar");
+          setError(e instanceof Error ? e.message : "Não foi possível salvar. Tente de novo.");
         }
       }}
-      className="space-y-2"
+      className="space-y-3"
     >
       {children}
       {!manual ? (
         <>
           {food ? (
-            <div className="fade-in flex items-center justify-between rounded-2xl border border-brand/40 bg-brand/5 px-3 py-2 text-sm">
-              <span>{food.name}</span>
-              <button type="button" className="cursor-pointer text-muted transition-colors hover:text-foreground" onClick={() => setFood(null)} aria-label="Trocar alimento"><X size={16} aria-hidden /></button>
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-brand bg-card pl-3.5 text-sm">
+              <span className="min-w-0 py-2 font-medium">{food.name}</span>
+              <button type="button" className="icon-btn" onClick={() => setFood(null)} aria-label="Trocar alimento"><X size={20} aria-hidden /></button>
               <input type="hidden" name="foodId" value={food.id} />
             </div>
           ) : (
             <div className="relative">
-              <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
-              <input className="input !pl-10" placeholder="Buscar alimento (ex.: arroz)" aria-label="Buscar alimento" value={q} onChange={(e) => setQ(e.target.value)} />
+              <Search size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
+              <input type="search" className="input !pl-10" placeholder="Buscar alimento (ex.: arroz)" aria-label="Buscar alimento" value={q} onChange={(e) => setQ(e.target.value)} />
             </div>
           )}
-          {q.trim().length >= 2 && results.length > 0 && (
-            <ul className="fade-in max-h-48 overflow-auto rounded-2xl border border-border bg-card text-sm">
-              {results.map((f) => (
+          {searching && found.items.length > 0 && (
+            <ul className="max-h-60 divide-y divide-border overflow-auto rounded-xl border border-border bg-card text-sm">
+              {found.items.map((f) => (
                 <li key={f.id}>
-                  <button type="button" className="flex w-full cursor-pointer justify-between gap-3 px-3 py-2 text-left transition-colors duration-150 hover:bg-brand/10" onClick={() => setFood(f)}>
+                  <button type="button" className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 px-3.5 py-2 text-left hover:bg-fill" onClick={() => setFood(f)}>
                     <span>{f.name}</span>
-                    <span className="text-muted">{Math.round(Number(f.kcal))} kcal/{Math.round(Number(f.baseGrams))}g</span>
+                    <span className="shrink-0 text-xs text-muted">{Math.round(Number(f.kcal))} kcal em {Math.round(Number(f.baseGrams))} g</span>
                   </button>
                 </li>
               ))}
             </ul>
           )}
+          {searching && found.q === q && found.items.length === 0 && (
+            <p className="text-sm text-muted" role="status">Nenhum alimento encontrado. Tente outro nome ou informe os valores manualmente.</p>
+          )}
           {food && (
-            <div className="flex items-center gap-2">
-              <input className="input w-28" name="grams" type="number" inputMode="decimal" min="1" step="any" value={grams} onChange={(e) => setGrams(e.target.value)} />
-              <span className="text-sm text-muted">g ≈ {Math.round(preview)} kcal</span>
-            </div>
+            <label className="field-label">
+              Quantidade (g)
+              <span className="flex items-center gap-3">
+                <input className="input !w-28" name="grams" type="number" inputMode="decimal" min="1" step="any" value={grams} onChange={(e) => setGrams(e.target.value)} />
+                <span className="figure text-sm" aria-live="polite">cerca de {Math.round(preview)} kcal</span>
+              </span>
+            </label>
           )}
         </>
       ) : (
-        <div className="fade-in grid grid-cols-2 gap-2 sm:grid-cols-3">
-          <input className="input col-span-2" name="description" placeholder="Descrição" required />
-          <input className="input" name="grams" type="number" step="any" placeholder="Qtd (g)" />
-          <input className="input" name="kcal" type="number" step="any" placeholder="kcal" />
-          <input className="input" name="protein" type="number" step="any" placeholder="Prot (g)" />
-          <input className="input" name="carbs" type="number" step="any" placeholder="Carb (g)" />
-          <input className="input" name="fat" type="number" step="any" placeholder="Gord (g)" />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <label className="field-label col-span-2 sm:col-span-3">Descrição<input className="input" name="description" placeholder="Ex.: Brigadeiro" required /></label>
+          {MANUAL_FIELDS.map((f) => (
+            <label key={f.name} className="field-label">{f.label}<input className="input" name={f.name} type="number" inputMode="decimal" step="any" /></label>
+          ))}
         </div>
       )}
       {error && <p className="text-sm text-over" role="alert">{error}</p>}
-      <div className="flex items-center justify-between">
-        <button type="button" className="link-quiet text-xs" onClick={() => { setManual(!manual); setFood(null); }}>
-          {manual ? <Search size={13} aria-hidden /> : <PencilLine size={13} aria-hidden />}
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <button type="button" className="btn-plain" onClick={() => { setManual(!manual); setFood(null); }}>
           {manual ? "Buscar na base" : "Informar manualmente"}
         </button>
-        <SubmitButton>{label}</SubmitButton>
+        <SubmitButton className="btn !text-sm">{label}</SubmitButton>
       </div>
     </form>
   );

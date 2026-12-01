@@ -45,7 +45,6 @@ type CallOpts = {
   tools?: ToolDef[];
   json?: boolean; // força resposta JSON
   maxTokens?: number;
-  temperature?: number;
   timeoutMs?: number;
 };
 
@@ -64,7 +63,8 @@ export async function callModel(o: CallOpts): Promise<LlmResult> {
       ...(o.tools?.length ? { tools: o.tools, tool_choice: "auto" } : {}),
       ...(o.json ? { response_format: { type: "json_object" } } : {}),
       max_tokens: o.maxTokens ?? 2000,
-      temperature: o.temperature ?? 0.2,
+      // Sem `temperature`: o endpoint ZDR do gpt-6-luna não aceita o parâmetro e, com require_parameters,
+      // a OpenRouter o descartaria, caindo sempre no fallback.
       reasoning: { enabled: false }, // respostas rápidas/baratas; o raciocínio extra não compensa aqui
       provider: { zdr: true, data_collection: "deny", require_parameters: !!(o.tools?.length || o.json) },
     }),

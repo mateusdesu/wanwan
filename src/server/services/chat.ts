@@ -365,7 +365,6 @@ export async function runChat(user: ChatUser, history: ChatTurn[]): Promise<Chat
         messages,
         tools: makeTools(ctx),
         stopWhen: [stepCountIs(MAX_ROUNDS)],
-        temperature: 0.1,
         maxOutputTokens: 1200,
       });
     } catch (e) {

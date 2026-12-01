@@ -3,23 +3,31 @@ import { useRouter } from "next/navigation";
 import { Download, LogOut, Trash2 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { deleteAccount } from "@/app/actions/profile";
+import { ConfirmButton } from "@/components/confirm-button";
+
+const row = "flex min-h-12 w-full cursor-pointer items-center gap-3 text-left active:opacity-50";
 
 export function DangerZone() {
   const router = useRouter();
   return (
-    <section className="card space-y-2">
-      <h2 className="font-semibold">Conta e privacidade</h2>
-      <div className="flex flex-wrap gap-2 lg:flex-col lg:items-stretch">
-        <button className="btn-ghost" onClick={async () => { await authClient.signOut(); router.replace("/login"); router.refresh(); }}><LogOut size={16} aria-hidden />Sair</button>
-        <a className="btn-ghost" href="/api/account/export" download><Download size={16} aria-hidden />Exportar meus dados</a>
-        <button
-          className="btn-ghost text-over hover:border-over/50"
-          onClick={async () => {
-            if (confirm("Excluir sua conta e TODOS os seus dados? Esta ação não pode ser desfeita.")) await deleteAccount();
-          }}
-        >
-          <Trash2 size={16} aria-hidden />Excluir conta
+    <section>
+      <h2 className="section-title mb-2 px-4">Conta e privacidade</h2>
+      <div className="card divide-y divide-border !py-1">
+        <a className={row} href="/api/account/export" download><Download size={20} className="text-brand" aria-hidden />Exportar meus dados</a>
+        <button className={row} onClick={async () => { await authClient.signOut(); router.replace("/login"); router.refresh(); }}>
+          <LogOut size={20} className="text-brand" aria-hidden />Sair
         </button>
+        <div>
+        <ConfirmButton
+          action={deleteAccount}
+          title="Excluir conta?"
+          message="Sua conta e todos os seus dados serão apagados. Não dá para desfazer."
+          confirmLabel="Excluir conta"
+          className={`${row} text-over`}
+        >
+          <Trash2 size={20} aria-hidden />Excluir conta
+        </ConfirmButton>
+        </div>
       </div>
     </section>
   );

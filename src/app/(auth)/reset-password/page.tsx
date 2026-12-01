@@ -34,9 +34,9 @@ function ResetForm() {
   if (invalid) {
     return (
       <div className="card space-y-3 text-sm">
-        <h2 className="text-lg font-semibold">Link inválido</h2>
+        <h1 className="section-title">Link inválido</h1>
         <p className="text-muted">Este link de redefinição é inválido ou expirou.</p>
-        <Link href="/forgot-password" className="btn block text-center">Pedir novo link</Link>
+        <Link href="/forgot-password" className="btn w-full">Pedir novo link</Link>
       </div>
     );
   }
@@ -44,7 +44,7 @@ function ResetForm() {
   if (done) {
     return (
       <div className="card space-y-2 text-sm">
-        <h2 className="flex items-center gap-2 text-lg font-semibold"><CircleCheck size={20} className="pop text-brand" aria-hidden />Senha alterada</h2>
+        <h1 className="section-title flex items-center gap-2"><CircleCheck size={20} className="text-brand" aria-hidden />Senha alterada</h1>
         <p className="text-muted">Redirecionando para o login…</p>
       </div>
     );
@@ -52,9 +52,9 @@ function ResetForm() {
 
   return (
     <form method="post" onSubmit={onSubmit} className="card space-y-3">
-      <h2 className="text-lg font-semibold">Nova senha</h2>
-      <input className="input" name="password" type="password" placeholder="Nova senha (mín. 8 caracteres)" autoComplete="new-password" required />
-      <input className="input" name="confirm" type="password" placeholder="Confirmar nova senha" autoComplete="new-password" required />
+      <h1 className="section-title">Nova senha</h1>
+      <label className="field-label">Nova senha<input className="input" name="password" type="password" placeholder="Mínimo de 8 caracteres" autoComplete="new-password" required /></label>
+      <label className="field-label">Confirmar nova senha<input className="input" name="confirm" type="password" autoComplete="new-password" required /></label>
       {error && <p className="text-sm text-over" role="alert">{error}</p>}
       <button className="btn w-full" disabled={loading}>{loading ? "Salvando…" : "Salvar nova senha"}</button>
     </form>
