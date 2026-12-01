@@ -17,7 +17,7 @@ import { loadRange } from "./stats";
 import { averageAdherence, averageMacros, currentStreak } from "@/lib/stats";
 import { displayOf, type Display } from "@/lib/display";
 import { groupByOption, optionLabel } from "@/lib/plan-options";
-import { asksAboutPast, asksAnother, optionChosen, sameFood, sensitiveTopic } from "@/lib/chat-intent";
+import { asksAboutPast, asksAnother, asksSuggestion, isCorrection, optionChosen, sameFood, sensitiveTopic } from "@/lib/chat-intent";
 
 export type ChatTurn = { role: "user" | "assistant"; content: string };
 export type ChatAction = { kind: "logged" | "plan" | "water" | "removed"; text: string };
@@ -332,8 +332,22 @@ function makeTools(ctx: Ctx) {
             const meal = plan?.meals.find((m) => m.items.some((i) => i.id === id));
             const hoje = await log.getLogs(ctx.user.id, d, d);
             const extra = hoje.find((l) => l.status === "extra" && sameFood(l.description, item.description) && (!meal || norm(l.mealType) === norm(meal.name)));
-            if (extra) await log.deleteLog(ctx.user.id, extra.id);
-            await log.markPlanItemDone(ctx.user.id, d, id);
+            if (extra) {
+              const plano = num(item.quantity) || 1;
+              const porcaoDiferente = Math.abs(extra.quantity - plano) / plano > 0.2;
+              await log.deleteLog(ctx.user.id, extra.id);
+              if (porcaoDiferente) {
+                // a pessoa comeu outra quantidade: guarda a porção real como substituição
+                await log.substitutePlanItem(ctx.user.id, d, id, {
+                  description: extra.description, quantity: extra.quantity, foodId: extra.foodId,
+                  kcal: extra.kcal, protein: extra.protein, carbs: extra.carbs, fat: extra.fat,
+                });
+              } else {
+                await log.markPlanItemDone(ctx.user.id, d, id);
+              }
+            } else {
+              await log.markPlanItemDone(ctx.user.id, d, id);
+            }
           } else if (it.status === "skipped") await log.markPlanItemSkipped(ctx.user.id, d, id);
           else await log.undoPlanItem(ctx.user.id, d, id);
           const label = { done: "Marcado como feito", skipped: "Marcado como pulado", undo: "Marcação desfeita" }[it.status];
@@ -490,6 +504,11 @@ const NUDGE =
   "Chame agora a ferramenta adequada (log_food, mark_plan_item, substitute_plan_item, add_water ou delete_log). " +
   "Se realmente não for possível, diga claramente que NÃO registrou e por quê.";
 
+const NUDGE_CORRECTION =
+  "[sistema] A pessoa está corrigindo um registro, mas NENHUMA ferramenta foi executada: o dado continua errado. " +
+  "Use delete_log e log_food (ou mark_plan_item) para aplicar a correção agora. " +
+  "Se não for possível, diga claramente que NÃO alterou nada.";
+
 /** Resposta de acolhimento/encaminhamento: não é promessa de alteração e não pode ser trocada pelo nudge. */
 export const isCareReply = (s: string) => /(CVV|\b188\b|\b192\b|nutricionista|psic[óo]log|profissional de sa[úu]de|m[ée]dic)/i.test(s);
 
@@ -511,7 +530,7 @@ export async function runChat(user: ChatUser, history: ChatTurn[]): Promise<Chat
   const profile = await getProfile(user.id);
   const ctx: Ctx = {
     user, today, refs, actions: [], prefs: displayOf(profile), lastUser: turns[turns.length - 1].content,
-    noWrite: asksAboutPast(turns[turns.length - 1].content),
+    noWrite: asksAboutPast(turns[turns.length - 1].content) || asksSuggestion(turns[turns.length - 1].content),
     another: asksAnother(turns[turns.length - 1].content),
   };
   const system = await buildSystem(user, refs, today, profile);
@@ -568,16 +587,17 @@ export async function runChat(user: ChatUser, history: ChatTurn[]): Promise<Chat
   const refused = refusedReply(reply, ctx.lastUser);
   if (refused) return { reply: refused, actions: ctx.actions };
 
-  // acolhimento/encaminhamento não é promessa de alteração: não passa pelo nudge
-  const idle = !ctx.actions.length && !!reply && !question && !isCareReply(reply);
-  if (idle && (claimsChange(reply) || promisesAction(reply))) {
+  // pergunta sobre o passado não tem o que executar: nada de nudge nem aviso de "nada foi alterado"
+  const idle = !ctx.actions.length && !!reply && !question && !ctx.noWrite && !isCareReply(reply);
+  const correcting = !ctx.actions.length && isCorrection(ctx.lastUser) && !question && !ctx.noWrite && !isCareReply(reply);
+  if ((idle && (claimsChange(reply) || promisesAction(reply))) || correcting) {
     // nudge: reforça uma vez para o modelo executar a ferramenta de verdade
     let res2;
     try {
       res2 = await runOnce([
         ...toMsgs(turns),
         { role: "assistant", content: reply } as ModelMessage,
-        { role: "user", content: NUDGE } as ModelMessage,
+        { role: "user", content: correcting ? NUDGE_CORRECTION : NUDGE } as ModelMessage,
       ]);
     } catch {
       return { reply, actions: ctx.actions };

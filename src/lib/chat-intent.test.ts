@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { asksAboutPast, asksAnother, optionChosen, sameFood, sensitiveTopic } from "./chat-intent";
+import { asksAboutPast, asksAnother, asksSuggestion, isCorrection, optionChosen, sameFood, sensitiveTopic } from "./chat-intent";
 
 describe("asksAboutPast", () => {
   test("pergunta sobre o que já foi feito", () => {
@@ -65,8 +65,28 @@ describe("sameFood", () => {
   });
 });
 
-describe("sensitiveTopic", () => {
-  test("comida e corpo contam", () => {
+describe("asksSuggestion", () => {
+  test("pedido de sugestão não autoriza gravar", () => {
+    expect(asksSuggestion("me sugira uma troca para o frango do almoço")).toBe(true);
+    expect(asksSuggestion("quais as opções de troca pro jantar?")).toBe(true);
+  });
+  test("quem já comeu ou autorizou a troca, sim", () => {
+    expect(asksSuggestion("comi o frango, me sugere uma troca pra amanhã")).toBe(false);
+    expect(asksSuggestion("pode trocar o frango por maminha")).toBe(false);
+  });
+});
+
+describe("isCorrection", () => {
+  test("correção de registro", () => {
+    expect(isCorrection("na verdade foram 2 bananas")).toBe(true);
+    expect(isCorrection("me enganei, era só um pão")).toBe(true);
+  });
+  test("conversa normal não é correção", () => {
+    expect(isCorrection("comi uma banana no lanche")).toBe(false);
+  });
+});
+
+describe("sensitiveTopic", () => {  test("comida e corpo contam", () => {
     expect(sensitiveTopic("comi demais, vou compensar")).toBe(true);
     expect(sensitiveTopic("me sinto culpado com meu corpo")).toBe(true);
   });

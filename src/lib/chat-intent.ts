@@ -16,7 +16,16 @@ export function asksAboutPast(u: string): boolean {
 
 /** A pessoa está pedindo outra porção do mesmo alimento ("mais uma", "outra")? */
 export const asksAnother = (u: string) =>
-  /\b(mais uma|mais um|outra|outro|de novo|segunda por[çc][ãa]o|mais|de tarde|à tarde|de manh[ãa]|de noite|agora|depois|mais tarde|meio-dia|cedo)\b/i.test(u);
+  /\b(mais uma|mais um|outra|outro|de novo|segunda por[çc][ãa]o|mais|de tarde|à tarde|de manh[ãa]|de noite|depois|mais tarde|meio-dia|cedo)\b/i.test(u);
+
+/** A pessoa pediu uma sugestão/troca, sem dizer que já comeu? (não é para gravar) */
+export const asksSuggestion = (u: string) =>
+  /\b(sugir[ae]|sugest[ãa]o|me sugere|o que (posso|poderia)|qual seria|quais (s[ãa]o )?as op[çc][õo]es|op[çc][õo]es de troca|ideias? de troca)\b/i.test(u) &&
+  !/\b(comi|tomei|bebi|troquei|j[áa] comi|quero trocar|pode trocar|coloca)\b/i.test(u);
+
+/** A pessoa está corrigindo algo que já foi registrado ("na verdade foram 2 bananas")? */
+export const isCorrection = (u: string) =>
+  u.trim().length <= 120 && /\b(na verdade|corrige|corrigir|me enganei|eram \d|foram \d|n[ãa]o eram|n[ãa]o foi isso|era s[óo]|eram s[óo])\b/i.test(u);
 
 /** O assunto é comida/corpo/compensação? (decide se a recusa vira resposta de cuidado) */
 export const sensitiveTopic = (u: string) =>
