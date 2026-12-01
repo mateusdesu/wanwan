@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Download, LogOut, Trash2 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
@@ -12,6 +12,9 @@ import { SubmitButton } from "@/components/ui";
 export function ConsentScreen() {
   const router = useRouter();
   const [declined, setDeclined] = useState(false);
+  const title = useRef<HTMLHeadingElement>(null);
+  // a tela troca de conteúdo: leva o foco ao título para o leitor de tela anunciar a nova tela
+  useEffect(() => { title.current?.focus(); }, [declined]);
   const row = "flex min-h-12 w-full cursor-pointer items-center gap-3 text-left active:opacity-50";
 
   return (
@@ -19,7 +22,7 @@ export function ConsentScreen() {
       <main className="sheet mx-auto flex min-h-[calc(100dvh-1rem)] w-full max-w-xl flex-col justify-center gap-4 rounded-[1.75rem] px-4 py-8 md:px-8">
         {!declined ? (
           <>
-            <h1 className="title-large">Um combinado rapidinho</h1>
+            <h1 ref={title} tabIndex={-1} className="title-large outline-none">Um combinado rapidinho</h1>
             <p className="text-sm text-muted">
               Seus dados de alimentação e de saúde são sensíveis, então precisamos do seu &ldquo;sim&rdquo; para continuar. É rápido, e você pode mudar de ideia depois.
             </p>
@@ -36,7 +39,7 @@ export function ConsentScreen() {
           </>
         ) : (
           <>
-            <h1 className="title-large">Tudo bem!</h1>
+            <h1 ref={title} tabIndex={-1} className="title-large outline-none">Tudo bem!</h1>
             <p className="text-sm text-muted">
               Sem esse &ldquo;sim&rdquo; não conseguimos abrir seu plano. Se preferir, você pode exportar ou excluir seus dados.
             </p>
