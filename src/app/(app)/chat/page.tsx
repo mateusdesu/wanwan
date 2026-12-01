@@ -1,10 +1,12 @@
+import { requireUser } from "@/server/session";
 import { llmConfigured } from "@/server/llm";
 import { WANWAN_PERSONA_LIVE } from "@/server/services/chat";
 import { ChatClient } from "./chat-client";
 
 export const metadata = { title: { absolute: WANWAN_PERSONA_LIVE ? "Wanwan" : "Chat" } };
 
-export default function ChatPage() {
+export default async function ChatPage() {
+  const user = await requireUser();
   if (!llmConfigured()) {
     return (
       <div className="space-y-4">
@@ -13,5 +15,5 @@ export default function ChatPage() {
       </div>
     );
   }
-  return <ChatClient persona={WANWAN_PERSONA_LIVE} />;
+  return <ChatClient persona={WANWAN_PERSONA_LIVE} userId={user.id} />;
 }

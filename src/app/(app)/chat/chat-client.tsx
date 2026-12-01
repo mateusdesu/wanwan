@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { chatKey } from "@/lib/chat-storage";
 import { ArrowUp, ArrowUpLeft, CalendarCheck, Check, Droplet, SquarePen, Trash2 } from "lucide-react";
 
 type Action = { kind: "logged" | "plan" | "water" | "removed"; text: string };
 type Msg = { role: "user" | "assistant"; content: string; actions?: Action[]; error?: boolean };
 
-const STORAGE = "wanwan-chat-v1"; // só na sessão da aba: dados de saúde não ficam no aparelho depois de fechar
+// Conversa só na sessão da aba (chave por conta, ver chat-storage): dados de saúde não ficam no aparelho depois de fechar
 const ICON = { logged: Check, plan: CalendarCheck, water: Droplet, removed: Trash2 } satisfies Record<Action["kind"], unknown>;
 const SUGGESTIONS = [
   "Comi 2 ovos mexidos e um pão francês no café",
@@ -30,7 +31,7 @@ function Text({ text }: { text: string }) {
   );
 }
 
-export function ChatClient({ persona = false }: { persona?: boolean }) {
+export function ChatClient({ persona = false, userId }: { persona?: boolean; userId: string }) {
   const router = useRouter();
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
@@ -38,23 +39,29 @@ export function ChatClient({ persona = false }: { persona?: boolean }) {
   const bottom = useRef<HTMLDivElement>(null);
   // respostas que chegam depois de "Nova conversa" não podem ressuscitar a conversa antiga
   const generation = useRef(0);
+  const storageKey = chatKey(userId);
+  // só grava no storage depois de ler: antes, o primeiro render gravava [] por cima da conversa salva
+  const restored = useRef(false);
 
   useEffect(() => {
     try {
-      const saved = sessionStorage.getItem(STORAGE);
-      if (!saved) return;
-      // Adia o setState para fora do corpo síncrono do effect (regra react-hooks/set-state-in-effect):
-      // restaura o histórico após a hidratação, sem causar render em cascata.
-      const id = setTimeout(() => setMessages(JSON.parse(saved)), 0);
-      return () => clearTimeout(id);
+      sessionStorage.removeItem("wanwan-chat-v1"); // chave antiga, sem separar contas
+      const saved = sessionStorage.getItem(storageKey);
+      if (saved) {
+        // Adia o setState para fora do corpo síncrono do effect (regra react-hooks/set-state-in-effect):
+        // restaura o histórico após a hidratação, sem causar render em cascata.
+        const id = setTimeout(() => { setMessages(JSON.parse(saved)); restored.current = true; }, 0);
+        return () => clearTimeout(id);
+      }
     } catch { /* ignora */ }
-  }, []);
+    restored.current = true;
+  }, [storageKey]);
   useEffect(() => {
-    try { sessionStorage.setItem(STORAGE, JSON.stringify(messages.slice(-40))); } catch { /* ignora */ }
+    if (restored.current) { try { sessionStorage.setItem(storageKey, JSON.stringify(messages.slice(-40))); } catch { /* ignora */ } }
     if (messages.length === 0) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     bottom.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "end" });
-  }, [messages, loading]);
+  }, [messages, loading, storageKey]);
 
   async function send(text: string) {
     const content = text.trim();
