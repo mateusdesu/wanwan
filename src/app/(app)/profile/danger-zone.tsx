@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { Download, LogOut, Trash2 } from "lucide-react";
+import { clearChatHistory } from "@/lib/chat-storage";
 import { authClient } from "@/lib/auth-client";
 import { deleteAccount } from "@/app/actions/profile";
 import { ConfirmButton } from "@/components/confirm-button";
@@ -14,12 +15,12 @@ export function DangerZone() {
       <h2 className="section-title mb-2 px-4">Conta e privacidade</h2>
       <div className="card divide-y divide-border !py-1">
         <a className={row} href="/api/account/export" download><Download size={20} className="text-brand" aria-hidden />Exportar meus dados</a>
-        <button className={row} onClick={async () => { await authClient.signOut(); router.replace("/login"); router.refresh(); }}>
+        <button className={row} onClick={async () => { clearChatHistory(); await authClient.signOut(); router.replace("/login"); router.refresh(); }}>
           <LogOut size={20} className="text-brand" aria-hidden />Sair
         </button>
         <div>
         <ConfirmButton
-          action={deleteAccount}
+          action={() => { clearChatHistory(); return deleteAccount(); }}
           title="Excluir conta?"
           message="Sua conta e todos os seus dados serão apagados. Não dá para desfazer."
           confirmLabel="Excluir conta"
