@@ -209,7 +209,26 @@ async function dayTotals(c: Ctx, date: string) {
   };
 }
 
-type Ctx = { user: ChatUser; today: string; refs: Refs; actions: ChatAction[]; prefs: Display; lastUser: string };
+type Ctx = { user: ChatUser; today: string; refs: Refs; actions: ChatAction[]; prefs: Display; lastUser: string; noWrite: boolean };
+
+/**
+ * A pessoa está perguntando sobre o que já foi feito ("registrou a banana?")?
+ * Nesse caso o modelo deve responder com o que está no dia, nunca gravar de novo.
+ */
+export const asksAboutPast = (u: string) =>
+  /\?\s*$/.test(u.trim()) && /\b(registr(ou|ei|a)?|anot(ou|ei|a)|marc(ou|ei|a)|j[áa] (foi|est[áa]|tinha|registrou))/i.test(u);
+
+/** Recusa do provedor/modelo (costuma vir em inglês) — não pode chegar ao usuário. */
+const REFUSAL = /(I'?m sorry, but I can(?:not|'t) (?:assist|help)|I can(?:not|'t) (?:assist|help)|não posso (?:ajudar|auxiliar) com (?:isso|essa|esse))/i;
+
+/** Resposta segura quando o modelo recusa falar de restrição/compensação. */
+const CARE_FALLBACK =
+  "Sinto muito que esteja se sentindo assim. Não vou te ajudar a compensar nem a pular refeições: comer não é algo para punir. Se puder, fale com um nutricionista ou profissional de saúde mental; se houver risco agora, ligue para o CVV (188) ou o SAMU (192).";
+
+/** Gravações só quando a pessoa pediu; pergunta sobre o passado não vira registro. */
+function assertAction(c: Ctx) {
+  if (c.noWrite) throw new Error("A pessoa está PERGUNTANDO sobre o que já foi feito, não pedindo registro. Responda com o que já está no dia, sem gravar nada.");
+}
 
 /** Confirmação na interface respeitando o que a pessoa escolheu ver (sem kcal/gramas, se for o caso). */
 function portionLabel(d: Display, description: string, quantity: number, kcal: number, estimated = false) {
@@ -220,6 +239,15 @@ function portionLabel(d: Display, description: string, quantity: number, kcal: n
 }
 
 // ---------- ferramentas ----------
+
+/** A pessoa disse qual opção? "opção 2", "a primeira" ou um prato de alguma opção. */
+function optionChosen(text: string, items: { description: string; optionId: string | null }[]) {
+  const t = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  if (/(^|\s)opcao\s*\d/.test(t)) return true;
+  if (/\b(primeir[ao]|segund[ao]|terceir[ao]|quart[ao]|quint[ao])\b/.test(t)) return true;
+  const words = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/\s+/).filter((w) => w.length > 3);
+  return items.some((i) => i.optionId && words(i.description).some((w) => t.includes(w)));
+}
 
 function makeTools(ctx: Ctx) {
   return {
@@ -242,14 +270,23 @@ function makeTools(ctx: Ctx) {
     }),
 
     log_food: tool({
-      description: "Registra alimentos consumidos (como itens extras do dia).",
+      description: "Registra alimentos consumidos (como itens extras do dia). Não registre de novo o que já está no dia: confira os registros antes.",
       inputSchema: zodSchema(z.object({ date: z.string().optional().describe(dateArg), items: z.array(portionSchema).min(1).max(15) })),
       execute: async ({ items, date }) => {
+        assertAction(ctx);
         const d = resolveDate(date, ctx.today);
         const out = [];
+        // o que já está no dia, para não duplicar quando a pessoa só confirma
+        const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+        const existing = await log.getLogs(ctx.user.id, d, d);
         for (const p of items) {
           const f = await resolvePortion(ctx, p);
           const meal = p.meal?.trim() || "Extra";
+          const dup = existing.find((l) => norm(l.mealType) === norm(meal) && (norm(l.description) === norm(f.description) || norm(l.description).includes(norm(f.description)) || norm(f.description).includes(norm(l.description))));
+          if (dup) {
+            out.push({ description: f.description, ja_registrado: true });
+            continue;
+          }
           await log.addExtra(ctx.user.id, d, meal, f);
           ctx.actions.push({ kind: "logged", text: `${portionLabel(ctx.prefs, f.description, f.quantity, f.kcal, f.estimated)} — ${meal}${d !== ctx.today ? `, ${formatBR(d)}` : ""}` });
           out.push({
@@ -276,18 +313,19 @@ function makeTools(ctx: Ctx) {
         })).min(1).max(30),
       })),
       execute: async ({ items, date }) => {
+        assertAction(ctx);
         const d = resolveDate(date, ctx.today);
         const plan = await getActivePlan(ctx.user.id);
         const all = plan?.meals.flatMap((m) => m.items) ?? [];
         const name = (id: string) => all.find((i) => i.id === id)?.description ?? "item";
-        // a pessoa precisa dizer qual opção: adivinhar aqui marcaria a refeição errada
-        const saidOption = /op(ç|c)[ãa]o\s*\d/i.test(ctx.lastUser);
+        // a pessoa precisa dizer qual opção: "opção 2", "a primeira" ou o prato dela
+        const saidOption = optionChosen(ctx.lastUser, all);
         const out = [];
         for (const it of items) {
           const id = ctx.refs.get(it.item_ref);
           if (!id || !it.item_ref.toUpperCase().startsWith("P")) { out.push({ item_ref: it.item_ref, erro: "ref desconhecida" }); continue; }
           if (it.status === "done" && all.find((i) => i.id === id)?.optionId && !saidOption) {
-            throw new Error("Essa refeição tem opções. Pergunte qual opção a pessoa comeu e chame de novo só com os itens dela.");
+            throw new Error("Essa refeição tem opções. Pergunte qual opção a pessoa comeu (pelo número ou pelos pratos) e chame de novo só com os itens dela.");
           }
           if (it.status === "done") await log.markPlanItemDone(ctx.user.id, d, id);
           else if (it.status === "skipped") await log.markPlanItemSkipped(ctx.user.id, d, id);
@@ -307,6 +345,7 @@ function makeTools(ctx: Ctx) {
         date: z.string().optional().describe(dateArg),
       })),
       execute: async (args) => {
+        assertAction(ctx);
         const d = resolveDate(args.date, ctx.today);
         const id = ctx.refs.get(args.item_ref);
         if (!id || !args.item_ref.toUpperCase().startsWith("P")) throw new Error("item_ref desconhecido.");
@@ -321,6 +360,7 @@ function makeTools(ctx: Ctx) {
       description: "Registra água consumida.",
       inputSchema: zodSchema(z.object({ ml: z.number().int().min(50).max(3000).describe("ml (50 a 3000)"), date: z.string().optional().describe(dateArg) })),
       execute: async ({ ml, date }) => {
+        assertAction(ctx);
         const d = resolveDate(date, ctx.today);
         await log.addWater(ctx.user.id, d, ml);
         const total = (await log.getWater(ctx.user.id, d, d)).get(d) ?? 0;
@@ -406,6 +446,7 @@ function makeTools(ctx: Ctx) {
       description: "Remove um registro (ref L#) — para corrigir erros.",
       inputSchema: zodSchema(z.object({ log_ref: z.string().describe("ref L# do registro (veja get_day_summary)") })),
       execute: async ({ log_ref }) => {
+        assertAction(ctx);
         const id = ctx.refs.get(log_ref);
         if (!id || !log_ref.toUpperCase().startsWith("L")) throw new Error("log_ref desconhecido — veja get_day_summary.");
         await log.deleteLog(ctx.user.id, id);
@@ -462,7 +503,10 @@ export async function runChat(user: ChatUser, history: ChatTurn[]): Promise<Chat
   const refs = new Refs();
   const today = todayIn(user.timezone || "America/Sao_Paulo");
   const profile = await getProfile(user.id);
-  const ctx: Ctx = { user, today, refs, actions: [], prefs: displayOf(profile), lastUser: turns[turns.length - 1].content };
+  const ctx: Ctx = {
+    user, today, refs, actions: [], prefs: displayOf(profile), lastUser: turns[turns.length - 1].content,
+    noWrite: asksAboutPast(turns[turns.length - 1].content),
+  };
   const system = await buildSystem(user, refs, today, profile);
   const lastUser = turns[turns.length - 1].content;
   const question = isPureQuestion(lastUser);
@@ -513,6 +557,8 @@ export async function runChat(user: ChatUser, history: ChatTurn[]): Promise<Chat
     return { reply: "Não consegui concluir tudo de uma vez. Veja o que foi feito abaixo e me diga se falta algo.", actions: ctx.actions };
   }
   const reply = (res1.text ?? "").trim();
+  // recusa do provedor não chega ao usuário: entra a resposta segura, em português
+  if (REFUSAL.test(reply)) return { reply: CARE_FALLBACK, actions: ctx.actions };
 
   // acolhimento/encaminhamento não é promessa de alteração: não passa pelo nudge
   const idle = !ctx.actions.length && !!reply && !question && !isCareReply(reply);
@@ -530,6 +576,7 @@ export async function runChat(user: ChatUser, history: ChatTurn[]): Promise<Chat
     }
     await record(res2);
     const reply2 = (res2.text ?? "").trim();
+    if (REFUSAL.test(reply2)) return { reply: CARE_FALLBACK, actions: ctx.actions };
     if (!ctx.actions.length && claimsChange(reply2)) {
       return { reply: `${reply2}\n\n⚠️ Atenção: nada foi alterado nos seus registros. Tente reformular (ex.: dizendo o alimento e a quantidade).`, actions: [] };
     }

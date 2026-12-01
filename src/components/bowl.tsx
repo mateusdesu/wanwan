@@ -152,11 +152,9 @@ export function Bowl({ kcal, target, protein, carbs, fat, className = "", lines,
   const wave = "M-40 0 C-5 -4 25 4 60 0 S125 -4 160 0 S225 4 240 0 V130 H-40 Z";
   const level_ = (y: number) => ({ transform: `translateY(${y}px)`, transition: "transform 0.7s var(--ease-fill)" });
 
-  const status = target ? `${Math.round((kcal / target) * 100)}% da meta de calorias` : "sem meta de calorias";
-
   return (
     <div className={`relative ${className}`}>
-      <button type="button" onClick={poke} className="block w-full cursor-pointer rounded-3xl" aria-label={`Brincar com a tigela (${status})`}>
+      <button type="button" onClick={poke} className="block w-full cursor-pointer rounded-3xl" aria-label="Brincar com a tigela">
         <svg ref={svg} viewBox="0 0 200 116" className="w-full origin-bottom overflow-visible" aria-hidden>
           <defs>
             <clipPath id={`${id}c`}><path d={SHAPE} /></clipPath>

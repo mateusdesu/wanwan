@@ -87,7 +87,8 @@ export function ChatClient({ persona = false }: { persona?: boolean }) {
       }
     } catch {
       if (stale()) return;
-      setMessages([...next, { role: "assistant", content: ctl.signal.aborted ? "A resposta demorou demais. Tente enviar de novo." : "Sem conexão. Tente novamente.", error: true }]);
+      setInput((prev) => prev || content); // devolve o texto para a pessoa não redigitar
+      setMessages([...next.slice(0, -1), { role: "assistant", content: ctl.signal.aborted ? "A resposta demorou demais. Tente enviar de novo." : "Sem conexão. Tente novamente.", error: true }]);
     } finally {
       clearTimeout(timer);
       if (!stale()) setLoading(false);

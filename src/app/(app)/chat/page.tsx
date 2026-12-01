@@ -2,7 +2,7 @@ import { llmConfigured } from "@/server/llm";
 import { WANWAN_PERSONA_LIVE } from "@/server/services/chat";
 import { ChatClient } from "./chat-client";
 
-export const metadata = { title: WANWAN_PERSONA_LIVE ? "Wanwan" : "Chat" };
+export const metadata = { title: { absolute: WANWAN_PERSONA_LIVE ? "Wanwan" : "Chat" } };
 
 export default function ChatPage() {
   if (!llmConfigured()) {
