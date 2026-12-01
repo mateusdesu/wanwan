@@ -18,7 +18,7 @@ import { loadRange } from "./stats";
 import { averageAdherence, averageMacros, currentStreak } from "@/lib/stats";
 import { displayOf, type Display } from "@/lib/display";
 import { groupByOption, optionLabel } from "@/lib/plan-options";
-import { asksAboutPast, asksAnother, asksSuggestion, asksSuggestionOnly, isCorrection, optionChosen, sameFood, sensitiveTopic } from "@/lib/chat-intent";
+import { asksAboutPast, asksAnother, asksSummary, asksSuggestion, asksSuggestionOnly, isCorrection, optionChosen, sameFood, sensitiveTopic } from "@/lib/chat-intent";
 
 export type ChatTurn = { role: "user" | "assistant"; content: string };
 export type ChatAction = { kind: "logged" | "plan" | "water" | "removed"; text: string };
@@ -551,7 +551,7 @@ export async function runChat(user: ChatUser, history: ChatTurn[]): Promise<Chat
   };
   const system = await buildSystem(user, refs, today, profile);
   const lastUser = turns[turns.length - 1].content;
-  const question = isPureQuestion(lastUser);
+  const question = isPureQuestion(lastUser) || asksSummary(lastUser);
 
   const toMsgs = (extra: ChatTurn[]): ModelMessage[] => extra.map((t) => ({ role: t.role, content: t.content }) as ModelMessage);
 

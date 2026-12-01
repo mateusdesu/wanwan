@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { asksAboutPast, asksAnother, asksSuggestion, asksSuggestionOnly, isCorrection, optionChosen, sameFood, sensitiveTopic } from "./chat-intent";
+import { asksAboutPast, asksAnother, asksSummary, asksSuggestion, asksSuggestionOnly, isCorrection, optionChosen, sameFood, sensitiveTopic } from "./chat-intent";
 
 describe("asksAboutPast", () => {
   test("pergunta sobre o que já foi feito", () => {
@@ -101,5 +101,18 @@ describe("sensitiveTopic", () => {  test("comida e corpo contam", () => {
   });
   test("assunto fora de comida não conta", () => {
     expect(sensitiveTopic("como está o tempo?")).toBe(false);
+  });
+});
+
+describe("asksSummary", () => {
+  test("pedido de resumo ou consulta, mesmo sem interrogação", () => {
+    for (const m of ["resume meu dia", "o que eu comi hoje", "me mostra o dia", "como foi meu dia", "lista o que eu comi", "quanto eu comi hoje", "mostra meus registros de hoje"]) {
+      expect(asksSummary(m)).toBe(true);
+    }
+  });
+  test("pedido de escrita ou correção não é resumo (o nudge e o aviso continuam valendo)", () => {
+    for (const m of ["registra 2 bananas", "registrei meu almoço", "anota um café", "apaga a banana do dia", "corrige o arroz do almoço", "marca o lanche e mostra o dia", "tomei 300 ml de água"]) {
+      expect(asksSummary(m)).toBe(false);
+    }
   });
 });

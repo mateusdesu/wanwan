@@ -59,3 +59,10 @@ export function sameFood(a: string, b: string): boolean {
   const [small, big] = A.size <= B.size ? [A, B] : [B, A];
   return small.size > 0 && [...small].every((w) => big.has(w));
 }
+
+/** Pedido de resumo/consulta do que já foi registrado ("resume meu dia", "o que eu comi hoje"): não é pedido de escrita, mesmo sem "?". */
+export const asksSummary = (u: string) => {
+  const t = u.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\bregistros\b/g, "");
+  if (/(registr|marc|adicion|anot|remov|apag|lanc|inclu|troc|corrig)/.test(t)) return false;
+  return /\b(resum|o que (eu )?(comi|bebi|tomei)|como (foi|esta|ta) (o )?(meu )?dia|(me )?(mostra|mostre|lista|liste|diz|diga|fala|fale) .*\b(dia|hoje|comi|refeico|registro)|quanto (eu )?(comi|bebi|tomei)|quantas? (calorias?|kcal|agua)|o que (ja )?(foi|tem) (hoje|no meu dia))/.test(t);
+};
