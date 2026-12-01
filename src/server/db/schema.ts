@@ -12,6 +12,7 @@ export const users = pgTable("user", {
   timezone: text("timezone").notNull().default("America/Sao_Paulo"),
   planTier: text("plan_tier").notNull().default("free"),
   consentAt: timestamp("consent_at"),
+  consentVersion: text("consent_version"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
