@@ -30,7 +30,7 @@ function Text({ text }: { text: string }) {
   );
 }
 
-export function ChatClient() {
+export function ChatClient({ persona = false }: { persona?: boolean }) {
   const router = useRouter();
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
@@ -85,7 +85,7 @@ export function ChatClient() {
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-8rem)] max-w-3xl flex-col lg:min-h-[calc(100dvh-5rem)]">
       <header className="flex items-center justify-between gap-3 pb-4">
-        <h1 className="title-large">Wanwan</h1>
+        <h1 className="title-large">{persona ? "Wanwan" : "Chat"}</h1>
         {messages.length > 0 && (
           <button className="btn-plain" onClick={() => setMessages([])}><SquarePen size={18} aria-hidden />Nova conversa</button>
         )}
@@ -94,7 +94,7 @@ export function ChatClient() {
       <div className="flex-1 space-y-3" aria-live="polite">
         {messages.length === 0 && (
           <div className="space-y-4">
-            <p className="px-4 text-muted">Oi, eu sou o Wanwan! Me conta o que você comeu ou pergunta sobre seu plano. Eu anoto com você.</p>
+            <p className="px-4 text-muted">{persona ? "Oi, eu sou o Wanwan! Me conta o que você comeu ou pergunta sobre seu plano. Eu anoto com você." : "Escreva o que você comeu ou pergunte sobre o plano. A IA registra e responde."}</p>
             <ul className="card divide-y divide-border !py-1">
               {SUGGESTIONS.map((s) => (
                 <li key={s}>
@@ -113,7 +113,7 @@ export function ChatClient() {
             <div className={`max-w-[85%] space-y-2 rounded-[1.25rem] px-4 py-2.5 lg:max-w-[75%] ${
               m.role === "user" ? "bg-brand text-on-brand" : m.error ? "border border-over bg-card text-over" : "bg-card"
             }`}>
-              <span className="sr-only">{m.role === "user" ? "Você:" : "Wanwan:"}</span>
+              <span className="sr-only">{m.role === "user" ? "Você:" : persona ? "Wanwan:" : "Assistente:"}</span>
               <Text text={m.content} />
               {m.actions && m.actions.length > 0 && (
                 <ul className="space-y-1 border-t border-border pt-2 text-xs text-muted">

@@ -41,8 +41,8 @@ export default async function DayDashboard({ searchParams }: PageProps<"/dashboa
       )}
 
       <section className="card space-y-3">
-        <div className="flex items-baseline justify-between gap-3"><h2 className="section-title">Aderência ao plano</h2><span className="figure section-title">{s.adherence === null ? "—" : `${s.adherence}%`}</span></div>
-        <p className="text-xs text-muted">{s.done} de {s.planned} itens do plano cumpridos</p>
+        <div className="flex items-baseline justify-between gap-3"><h2 className="section-title">Seu plano no dia</h2><span className="figure section-title">{s.adherence === null ? "—" : `${s.adherence}%`}</span></div>
+        <p className="text-xs text-muted">{s.done} de {s.planned} itens do plano feitos</p>
         {plan?.meals.map((m) => {
           const ids = plannedItemsForDay([m], new Set(byItem.keys()));
           const done = m.items.filter((i) => ids.has(i.id) && (byItem.get(i.id)?.status === "planned_done" || byItem.get(i.id)?.status === "substituted")).length;

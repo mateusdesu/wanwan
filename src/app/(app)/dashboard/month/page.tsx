@@ -38,7 +38,7 @@ export default async function MonthDashboard({ searchParams }: PageProps<"/dashb
 
       <dl className="grid grid-cols-2 gap-3 lg:col-span-5 lg:grid-cols-4 lg:gap-4">
         {[
-          { label: "Aderência média", value: adh === null ? "—" : `${adh}%` },
+          { label: "Média do plano", value: adh === null ? "—" : `${adh}%` },
           ...(d.hideKcal ? [] : [{ label: "Média por dia", value: `${Math.round(avg.kcal)} kcal` }]),
           { label: "Sequência atual", value: days(currentStreak(summaries, today)) },
           { label: "Maior sequência", value: days(longestStreak(summaries)) },
@@ -48,7 +48,7 @@ export default async function MonthDashboard({ searchParams }: PageProps<"/dashb
       </dl>
 
       <section className="card space-y-3 lg:col-span-2">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3"><h2 className="section-title">Aderência</h2><span className="text-xs text-muted">{days(logged)} com registro</span></div>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3"><h2 className="section-title">Seu plano no mês</h2><span className="text-xs text-muted">{days(logged)} com registro</span></div>
         <div className="grid grid-cols-7 gap-1 text-center text-2xs text-muted" aria-hidden>{["S", "T", "Q", "Q", "S", "S", "D"].map((d, i) => <span key={i}>{d}</span>)}</div>
         <ol className="grid grid-cols-7 gap-1">
           {Array.from({ length: offset }).map((_, i) => <li key={`o${i}`} aria-hidden />)}
@@ -64,7 +64,7 @@ export default async function MonthDashboard({ searchParams }: PageProps<"/dashb
                   </span>
                 )}
                 <span aria-hidden className={`figure relative ${value === null ? "text-muted" : "font-semibold"}`}>{day}</span>
-                <span className="sr-only">Dia {day}: {value === null ? "sem dados" : `${value}% de aderência`}</span>
+                <span className="sr-only">Dia {day}: {value === null ? "sem dados" : `${value}% do plano`}</span>
               </li>
             );
           })}

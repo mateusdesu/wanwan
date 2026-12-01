@@ -40,6 +40,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
   const isToday = date === today;
   const kcalTarget = profile?.kcalTarget ?? null;
   const d = displayOf(profile);
+  const diff = kcalTarget ? Math.round(kcalTarget - total.kcal) : 0;
   const g = greeting(hourIn(tz));
   const first = user.name.trim().split(/\s+/)[0];
   const dayLabel = `${weekdayLabel(date)}, ${dayMonthLabel(date)}`;
@@ -85,6 +86,11 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
                 <>
                   <div className="figure text-[3.5rem] font-bold leading-none tracking-tight"><CountUp value={total.kcal} /></div>
                   <div className="mt-1 text-sm text-muted">{kcalTarget ? `de ${kcalTarget} kcal` : "kcal"}</div>
+                  {kcalTarget ? (
+                    <div className="mt-2 text-sm font-semibold text-brand">
+                      {diff < 0 ? `+${-diff} kcal` : diff === 0 ? "Na meta de hoje" : `${diff} kcal até a meta`}
+                    </div>
+                  ) : null}
                 </>
               )}
             </div>
@@ -92,7 +98,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
               <div className="glow pointer-events-none absolute -inset-4" aria-hidden />
               {/* a key por dia evita que ela comemore só porque você trocou de data */}
               <Bowl key={date} kcal={total.kcal} target={kcalTarget} protein={total.protein} carbs={total.carbs} fat={total.fat}
-                lines={d.hideKcal ? ["Nham!", "Tô gostando do dia.", "Hihi, faz cócegas!"] : undefined} />
+                lines={d.hideKcal ? ["Oi! Tô aqui com você."] : undefined} />
             </div>
           </div>
           {!d.hideGrams && (

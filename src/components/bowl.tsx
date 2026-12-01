@@ -120,7 +120,7 @@ export function Bowl({ kcal, target, protein, carbs, fat, className = "", lines,
   const defaultLines =
     kcal <= 0 ? ["Que fome…", "Bora marcar a primeira refeição?"]
     : !target ? ["Hmm, gostoso!", "Me diz sua meta no Perfil?"]
-    : over ? ["Ufa, tô cheinha!", "Barriga contente, dia feliz."]
+    : over ? ["Tigela cheia por aqui!", "Que bom ter você aqui."]
     : [`Já estou ${Math.round(level * 100)}% cheia.`, "Hihi, faz cócegas!", "Tô gostando do dia."];
   const speech = lines ?? defaultLines;
 

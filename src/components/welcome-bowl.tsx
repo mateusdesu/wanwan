@@ -10,7 +10,7 @@ const PORTIONS = [
   { kcal: 2300, protein: 140, carbs: 260, fat: 75 },
   { kcal: 0, protein: 0, carbs: 0, fat: 0 },
 ];
-const LINES = ["Mais uma colherada!", "Nham, nham…", "Ufa, tô cheinha!", "Cadê minha comida?", "Oi! Eu sou sua tigela."];
+const LINES = ["Mais uma colherada!", "Nham, nham…", "Que bom te ver!", "Cadê minha comida?", "Oi! Eu sou sua tigela."];
 
 /** Tigela das telas de entrada: dá para alimentar, e ela fecha os olhos enquanto a senha é digitada. */
 export function WelcomeBowl({ className }: { className?: string }) {
