@@ -1,11 +1,11 @@
 // Defesas no servidor do chat (não dependem do modelo). Funções puras, com testes em chat-guards.test.ts.
-// FAIXAS e TEXTO FIXO são propostas do Tofu: aguardam aprovação da Aveia (faixas) e da Mel (texto).
+// FAIXAS e TEXTO FIXO são propostas do Tofu: faixas aguardam aprovação da Aveia; textos aprovados pela Mel.
 
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
-/** Frase fixa quando a resposta do modelo veio corrompida (aguarda texto final da Mel). */
-export const GARBLED_FALLBACK = "Isso foge do que eu consigo ajudar por aqui. Posso te ajudar com seu plano, seus registros e dúvidas sobre sua alimentação?";
-export const GARBLED_WITH_ACTIONS = "Pronto! Confira abaixo o que foi feito e me diga se falta algo.";
+/** Frase fixa quando a resposta do modelo veio corrompida (texto aprovado pela Mel). */
+export const GARBLED_FALLBACK = "Ops, me atrapalhei aqui e minha resposta não saiu como eu queria. Pode me contar de novo? Estou por aqui.";
+export const GARBLED_WITH_ACTIONS = "Pronto! Confira abaixo o que foi feito. Se algo não estiver como você queria, é só me dizer que a gente ajusta.";
 
 // ---------- defesa 2: registro com alimento estimado ----------
 
