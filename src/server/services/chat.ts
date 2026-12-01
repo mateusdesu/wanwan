@@ -46,11 +46,11 @@ class Refs {
 // ---------- contexto ----------
 
 /**
- * Decisão do Mateus (01/12/2026): o mascote é o Wanwan, no masculino, mas a
- * persona só chega aos usuários depois das correções e dos testes da Aveia.
- * Enquanto for false, o chat responde com o tom neutro e se chama "Chat".
+ * Decisão do Mateus (01/12/2026): o mascote é o Wanwan, no masculino. A persona
+ * chegou aos usuários depois das correções e dos testes da Aveia (gpt 35/35,
+ * fallback 25/25). Com false, o chat responde no tom neutro e se chama "Chat".
  */
-export const WANWAN_PERSONA_LIVE = false;
+export const WANWAN_PERSONA_LIVE = true;
 
 const statusLabel: Record<string, string> = { planned_done: "feito", substituted: "substituído", skipped: "pulado", extra: "extra" };
 const r = Math.round;
