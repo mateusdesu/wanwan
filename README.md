@@ -30,7 +30,7 @@ PWA de acompanhamento de plano alimentar: monte ou importe seu plano, registre o
 - **Privacidade.** Chamadas à OpenRouter exigem *Zero Data Retention* (`provider.zdr`) e `data_collection: "deny"`. O histórico do chat fica só no `sessionStorage`. Há exportação e exclusão de conta (LGPD).
 - **Custo sob controle.** Cota diária por usuário e registro de tokens e custo de cada uso.
 - **Números sob o controle da pessoa.** Calorias e gramas podem ser escondidas no Perfil. A preferência vale nas telas renderizadas no servidor **e** no chat: o modelo recebe os dados sem os números que a pessoa escolheu não ver, então não tem como repeti-los.
-- **Aderência que entende opções.** Quando a refeição oferece alternativas, o dia conta a opção que a pessoa usou — comer a "Opção 2" vale 100% da refeição, não 33% dela.
+- **Um companheiro, não um cobrador.** O chat tem persona própria (o Wanwan) e regras explícitas de tom: nada de "acima da meta", culpa, elogio a comer pouco ou promessa de emagrecimento. Quando o provedor recusa um pedido de compensação, o app devolve uma resposta de acolhimento aprovada pela nutrição, em português. As heurísticas de intenção (pedido × pergunta, porção repetida, escolha de opção) vivem em `src/lib/chat-intent.ts`, com testes no CI.
 - **Busca tolerante a erros.** `pg_trgm` + `unaccent` sobre a tabela TACO e os alimentos do próprio usuário.
 
 ## Funcionalidades
@@ -56,7 +56,7 @@ PWA de acompanhamento de plano alimentar: monte ou importe seu plano, registre o
 | Auth | [Better Auth](https://www.better-auth.com) |
 | IA | [OpenRouter](https://openrouter.ai) (GPT-6 Luna, com fallback para Claude Haiku 4.5) + [Vercel AI SDK](https://ai-sdk.dev) no chat |
 | Estilo | Tailwind CSS v4 |
-| CI | GitHub Actions: lint, checagem de tipos e build |
+| CI | GitHub Actions: lint, checagem de tipos, **testes** e build |
 
 ## Arquitetura
 
