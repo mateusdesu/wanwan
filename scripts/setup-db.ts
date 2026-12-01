@@ -1,5 +1,6 @@
 // Prepara o Neon: extensões + índice de busca fuzzy. Rode DEPOIS de `bun run db:push`.
-import "dotenv/config";
+import { config } from "dotenv";
+config({ path: [".env.development.local", ".env"], quiet: true });
 import { neon } from "@neondatabase/serverless";
 
 const url = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;

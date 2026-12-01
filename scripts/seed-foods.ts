@@ -2,7 +2,8 @@
 //   bun scripts/seed-foods.ts                  -> TACO oficial (data/taco.csv) se existir; senão, lista starter embutida
 //   bun scripts/seed-foods.ts data/taco.csv    -> importa CSV explícito: nome;kcal;proteina;carboidrato;gordura
 // data/taco.csv: 591 alimentos da TACO 4ª ed. (NEPA/UNICAMP), por 100 g.
-import "dotenv/config";
+import { config } from "dotenv";
+config({ path: [".env.development.local", ".env"], quiet: true });
 import { readFileSync, existsSync } from "node:fs";
 import { neon } from "@neondatabase/serverless";
 import { parseCsv } from "../src/server/services/plan-import/spreadsheet";

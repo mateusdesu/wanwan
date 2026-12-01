@@ -95,7 +95,9 @@ Pré-requisitos: [Bun](https://bun.sh) 1.4.2 e uma conta no [Neon](https://neon.
 git clone https://github.com/mateusdesu/wanwan.git
 cd wanwan
 bun install
-cp .env.example .env     # preencha o banco e o BETTER_AUTH_SECRET
+cp .env.example .env     # BETTER_AUTH_SECRET e demais chaves
+# URLs do banco de desenvolvimento (ficam fora do Git):
+cp .env.example .env.development.local   # deixe nele só DATABASE_URL e DATABASE_URL_UNPOOLED
 ```
 
 Prepare o banco e suba o servidor:
@@ -106,6 +108,8 @@ bun run db:setup         # extensões pg_trgm/unaccent e índice fuzzy
 bun run db:seed          # base de alimentos
 bun run dev              # http://localhost:3000
 ```
+
+**Dev x produção:** `bun run dev` e os scripts `db:*` leem primeiro o `.env.development.local` (banco de testes `wanwan-teste`, no Neon) e depois o `.env`; por isso o desenvolvimento nunca toca a produção, sem trocar arquivo. A produção usa as variáveis do próprio servidor. Quando o esquema mudar, rode `bun run db:push` no banco de testes. Trabalho do dia a dia fica na branch `dev`.
 
 Outros comandos: `bun run build`, `bun run lint` e `bun run db:studio`.
 
