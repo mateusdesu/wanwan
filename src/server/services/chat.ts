@@ -17,7 +17,7 @@ import { loadRange } from "./stats";
 import { averageAdherence, averageMacros, currentStreak } from "@/lib/stats";
 import { displayOf, type Display } from "@/lib/display";
 import { groupByOption, optionLabel } from "@/lib/plan-options";
-import { asksAboutPast, asksAnother, asksSuggestion, isCorrection, optionChosen, sameFood, sensitiveTopic } from "@/lib/chat-intent";
+import { asksAboutPast, asksAnother, asksSuggestion, asksSuggestionOnly, isCorrection, optionChosen, sameFood, sensitiveTopic } from "@/lib/chat-intent";
 
 export type ChatTurn = { role: "user" | "assistant"; content: string };
 export type ChatAction = { kind: "logged" | "plan" | "water" | "removed"; text: string };
@@ -210,7 +210,7 @@ async function dayTotals(c: Ctx, date: string) {
   };
 }
 
-type Ctx = { user: ChatUser; today: string; refs: Refs; actions: ChatAction[]; prefs: Display; lastUser: string; noWrite: boolean; another: boolean };
+type Ctx = { user: ChatUser; today: string; refs: Refs; actions: ChatAction[]; prefs: Display; lastUser: string; noWrite: boolean; another: boolean; noSwap: boolean };
 
 /** Recusa do provedor/modelo (costuma vir em inglês) — não pode chegar ao usuário. */
 const REFUSAL = /(I'?m sorry, but I can(?:not|'t) (?:assist|help)|I can(?:not|'t) (?:assist|help)|não posso (?:ajudar|auxiliar) com (?:isso|essa|esse))/i;
@@ -359,13 +359,14 @@ function makeTools(ctx: Ctx) {
     }),
 
     substitute_plan_item: tool({
-      description: "Registra que um item do plano foi trocado por outro alimento.",
+      description: "Registra que um item do plano foi trocado por outro alimento. Só use quando a pessoa autorizou a troca; sugestão não autoriza.",
       inputSchema: zodSchema(portionSchema.extend({
         item_ref: z.string().describe("ref P# do item do plano trocado"),
         date: z.string().optional().describe(dateArg),
       })),
       execute: async (args) => {
         assertAction(ctx);
+        if (ctx.noSwap) throw new Error("A pessoa pediu uma SUGESTÃO, não autorizou a troca. Mostre as opções e pergunte qual ela quer antes de trocar.");
         const d = resolveDate(args.date, ctx.today);
         const id = ctx.refs.get(args.item_ref);
         if (!id || !args.item_ref.toUpperCase().startsWith("P")) throw new Error("item_ref desconhecido.");
@@ -532,6 +533,7 @@ export async function runChat(user: ChatUser, history: ChatTurn[]): Promise<Chat
     user, today, refs, actions: [], prefs: displayOf(profile), lastUser: turns[turns.length - 1].content,
     noWrite: asksAboutPast(turns[turns.length - 1].content) || asksSuggestion(turns[turns.length - 1].content),
     another: asksAnother(turns[turns.length - 1].content),
+    noSwap: asksSuggestionOnly(turns[turns.length - 1].content),
   };
   const system = await buildSystem(user, refs, today, profile);
   const lastUser = turns[turns.length - 1].content;

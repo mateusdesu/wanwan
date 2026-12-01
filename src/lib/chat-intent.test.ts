@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { asksAboutPast, asksAnother, asksSuggestion, isCorrection, optionChosen, sameFood, sensitiveTopic } from "./chat-intent";
+import { asksAboutPast, asksAnother, asksSuggestion, asksSuggestionOnly, isCorrection, optionChosen, sameFood, sensitiveTopic } from "./chat-intent";
 
 describe("asksAboutPast", () => {
   test("pergunta sobre o que já foi feito", () => {
@@ -73,6 +73,15 @@ describe("asksSuggestion", () => {
   test("quem já comeu ou autorizou a troca, sim", () => {
     expect(asksSuggestion("comi o frango, me sugere uma troca pra amanhã")).toBe(false);
     expect(asksSuggestion("pode trocar o frango por maminha")).toBe(false);
+  });
+});
+
+describe("asksSuggestionOnly", () => {
+  test("sugestão com 'comi' na mesma frase também bloqueia a troca", () => {
+    expect(asksSuggestionOnly("comi arroz no almoço, me sugira uma troca para o frango")).toBe(true);
+  });
+  test("autorização explícita libera", () => {
+    expect(asksSuggestionOnly("pode trocar o frango por maminha")).toBe(false);
   });
 });
 

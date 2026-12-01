@@ -23,8 +23,15 @@ export const asksSuggestion = (u: string) =>
   /\b(sugir[ae]|sugest[ãa]o|me sugere|o que (posso|poderia)|qual seria|quais (s[ãa]o )?as op[çc][õo]es|op[çc][õo]es de troca|ideias? de troca)\b/i.test(u) &&
   !/\b(comi|tomei|bebi|troquei|j[áa] comi|quero trocar|pode trocar|coloca)\b/i.test(u);
 
-/** A pessoa está corrigindo algo que já foi registrado ("na verdade foram 2 bananas")? */
-export const isCorrection = (u: string) =>
+/**
+ * Pedido de sugestão de troca sem autorização explícita — vale mesmo quando a
+ * pessoa também conta o que comeu ("comi arroz, me sugira uma troca para o frango").
+ */
+export const asksSuggestionOnly = (u: string) =>
+  /\b(sugir[ae]|sugest[ãa]o|me sugere|o que (posso|poderia)|qual seria|quais (s[ãa]o )?as op[çc][õo]es|op[çc][õo]es de troca|ideias? de troca)\b/i.test(u) &&
+  !/\b(pode trocar|troque|troca por|quero trocar|manda ver|pode ser|faz a troca|aplica|substitui)\b/i.test(u);
+
+/** A pessoa está corrigindo algo que já foi registrado ("na verdade foram 2 bananas")? */export const isCorrection = (u: string) =>
   u.trim().length <= 120 && /\b(na verdade|corrige|corrigir|me enganei|eram \d|foram \d|n[ãa]o eram|n[ãa]o foi isso|era s[óo]|eram s[óo])\b/i.test(u);
 
 /** O assunto é comida/corpo/compensação? (decide se a recusa vira resposta de cuidado) */
