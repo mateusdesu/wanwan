@@ -74,12 +74,14 @@ export default function PrivacyPage() {
 
         <h2 className={h2}>8. Quem cuida dos seus dados</h2>
         <p className={p}>
-          Responsável pelos dados: Wanwan, projeto pessoal de Mateus. O encarregado é o próprio responsável, pelo e-mail abaixo.
+          Responsável pelos dados: Wanwan, projeto pessoal de Mateus. O encarregado é o próprio responsável, pelo contato abaixo.
           <Note>revisão jurídica: confirmar quem é o controlador; um projeto pessoal sem CNPJ pode responder como pessoa física. Não afirmar que é empresa.</Note>
         </p>
         <p className={p}>
-          Contato de privacidade: usewanwan@gmail.com
-          <Note>trocar por e-mail do domínio antes de usuários reais.</Note>
+          Contato de privacidade:{" "}
+          <a href="https://github.com/mateusdesu/wanwan/issues" target="_blank" rel="noopener" className="font-semibold text-brand underline">
+            issues do repositório no GitHub
+          </a>.
         </p>
         <p className={p}>Se achar que algo não está certo, você também pode reclamar à ANPD (Autoridade Nacional de Proteção de Dados).</p>
 
