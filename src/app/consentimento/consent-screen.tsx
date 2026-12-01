@@ -32,6 +32,7 @@ export function ConsentScreen() {
               <li><b>Chat:</b> a conversa não fica guardada no servidor. O que você pede para registrar vira registro no seu plano.</li>
               <li><b>Seus dados são seus:</b> em Perfil &gt; Conta e privacidade você exporta (Exportar meus dados) ou exclui tudo (Excluir conta, sem desfazer). Excluir a conta também retira seu consentimento.</li>
             </ul>
+            <p className="text-sm"><a href="/privacidade" target="_blank" rel="noopener" className="font-semibold text-brand underline">Saber mais</a></p>
             <form action={acceptConsent} className="grid">
               <SubmitButton className="btn w-full">Aceito e quero continuar</SubmitButton>
             </form>

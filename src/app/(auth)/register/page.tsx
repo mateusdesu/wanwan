@@ -38,7 +38,7 @@ export default function RegisterPage() {
       <label className="field-label">Senha<input className="input" name="password" type="password" placeholder="Mínimo de 8 caracteres" autoComplete="new-password" required /></label>
       <label className="flex cursor-pointer items-start gap-3 py-1 text-xs text-muted">
         <input type="checkbox" name="consent" className="mt-0.5 h-6 w-6 shrink-0 accent-brand" />
-        {CONSENT_CHECKBOX}
+        <span>{CONSENT_CHECKBOX}{" "}<Link href="/privacidade" target="_blank" rel="noopener" className="font-semibold text-brand underline">Saber mais</Link></span>
       </label>
       {error && <p className="text-sm text-over" role="alert">{error}</p>}
       <button className="btn w-full" disabled={loading}>{loading ? "Criando…" : "Criar conta"}</button>
