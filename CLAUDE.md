@@ -17,6 +17,7 @@ bun install
 bun run dev                 # http://localhost:3000
 bun run build
 bun run lint                # eslint
+bun run test                # bun test (pure logic in src/lib/*.test.ts)
 bun run db:push             # apply schema (no versioned migrations; push only)
 bun run db:setup            # pg_trgm + unaccent extensions + fuzzy index; run after db:push
 bun run db:seed             # idempotent seed of global foods from data/taco.csv (source='taco')
@@ -24,22 +25,24 @@ bun run db:studio
 bunx next typegen && bunx tsc --noEmit   # type check
 ```
 
-The repository has no test suite; verify changes with lint, type check and build. drizzle-kit and the setup scripts use `DATABASE_URL_UNPOOLED`; the app uses the pooled `DATABASE_URL`.
+Tests live next to the pure logic (`src/lib/*.test.ts`) and run with `bun run test`; CI runs lint, type check, tests and build. Verify changes with all four. drizzle-kit and the setup scripts use `DATABASE_URL_UNPOOLED`; the app uses the pooled `DATABASE_URL`.
 
 ## Architecture
 
 The code is layered, and each layer has one job:
 
 - `src/app/(app)/*`: authenticated pages (today, plan, dashboard/day|week|month, profile, chat). `src/app/(auth)/*`: public auth pages.
+- `src/app/consentimento/*`: gate for accounts that have not accepted the current consent text (outside `(app)` so it cannot loop). `src/app/privacidade/*`: public privacy page, still a draft.
 - `src/app/actions/*`: `"use server"` actions. They are thin wrappers: `requireUser()`, then zod-validate the args (`dateSchema`, `uuid` from `actions/shared.ts`), then call a service, then `revalidatePath("/", "layout")`.
 - `src/app/api/*`: route handlers for Better Auth (`[...all]`), food search, account export (LGPD), and chat.
 - `src/server/services/*`: all DB and business logic. Every function takes `userId` as its first argument and scopes its queries by it.
-- `src/lib/*`: pure, testable logic (`dates`, `nutrition`, `stats`).- Server-only modules import `"server-only"`.
+- `src/lib/*`: pure, testable logic (`dates`, `nutrition`, `stats`, `display`, `plan-options`, `chat-intent`, `chat-guards`, `consent`). Server-only modules import `"server-only"`.
 
 ### Security invariants (don't break these)
 
 - `userId` always comes from the server session (`requireUser()` in `src/server/session.ts`), never from client input.
 - `src/proxy.ts` only checks that a session cookie exists, which is an optimistic check. Real session validation happens in the layouts and `requireUser()`. Never redirect *into* the app based only on the cookie.
+- Consent is part of the gate: `requireUser()` redirects to `/consentimento` unless called with `{ allowNoConsent: true }` (only the accept and delete-account paths). API routes check `needsConsent()`. The accepted text version is `CONSENT_VERSION` in `src/lib/consent.ts`; bumping it re-prompts every account, so archive the old text in `docs/consentimento/` first.
 - Pages get the user and the reference date from `pageContext(searchParams)` (`src/server/context.ts`). The date comes from `?date=` or falls back to today in the user's timezone (default `America/Sao_Paulo`).
 
 ### Dates
@@ -57,10 +60,19 @@ Dates are always `"YYYY-MM-DD"` strings in the user's timezone. Date arithmetic 
 ### Database
 
 - The schema is in `src/server/db/schema.ts` (domain tables plus the Better Auth tables). Phase 2 tables already exist but have no code yet: `food_photos`, `plan_imports`, `push_subscriptions`. `ai_usage` is in use.
+- Consent is stored in the `user` table: `consent_at` (server timestamp) and `consent_version` (the `CONSENT_VERSION` accepted). The sign-up hook validates the version sent by the client; social sign-up starts without consent and goes through `/consentimento`. The text of each version lives in `docs/consentimento/`.
 - Food search is fuzzy, using `pg_trgm` (`word_similarity`/`similarity`) and `unaccent`. Results combine the global foods (`source='taco'`) with the user's custom foods (`source='custom'`, which have `user_id` set).
 - Account deletion cascades.
 
+## Docs
+
+- `IDEIAS.md` is the product backlog: read it before product work and update it with what shipped and what is still pending. It is versioned; never add third-party personal data.
+- `PLANO-MIGRACAO.md` is a future migration plan (not started). Do not follow it unless explicitly asked.
+- `docs/consentimento/<version>.md` keeps the exact text of each accepted consent version.
+
 ## Notes
 
+- The project is a personal, non-commercial work in progress and is **not hosted**; the repository is public as code only. Don't describe it as a commercial service.
+- `/privacidade` is public (see `src/proxy.ts`) and intentionally still a draft: the visible review notes and the "RASCUNHO" banner stay until a human legal review says otherwise.
 - `RESEND_API_KEY` is optional. Without it, password-reset links are logged to the console. `OPENROUTER_API_KEY` is also optional; without it, AI features are disabled (`llmConfigured()`).
-- CI (`.github/workflows/ci.yml`) runs lint, type check and build on pushes to `main` and on pull requests.
+- CI (`.github/workflows/ci.yml`) runs lint, type check, tests and build on pushes to `main` and on pull requests.
