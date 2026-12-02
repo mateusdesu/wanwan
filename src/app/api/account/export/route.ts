@@ -14,7 +14,7 @@ export async function GET() {
   const items = meals.length ? await db.select().from(planItems).where(inArray(planItems.planMealId, meals.map((m) => m.id))) : [];
   const data = {
     exportedAt: new Date().toISOString(),
-    user: { name: session.user.name, email: session.user.email },
+    user: { name: session.user.name, email: session.user.email, consentAt: (session.user as { consentAt?: Date | null }).consentAt ?? null, consentVersion: (session.user as { consentVersion?: string | null }).consentVersion ?? null },
     profile: (await db.select().from(profiles).where(eq(profiles.userId, id)))[0] ?? null,
     plans, meals, items,
     foodLogs: await db.select().from(foodLogs).where(eq(foodLogs.userId, id)),

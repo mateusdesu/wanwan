@@ -5,6 +5,7 @@ import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { requireUser } from "@/server/session";
+import { CONSENT_VERSION } from "@/lib/consent";
 import { auth } from "@/server/auth";
 import { upsertProfile, setWeight } from "@/server/services/profile";
 import { db } from "@/server/db";
@@ -54,13 +55,14 @@ export async function saveWeight(date: string, fd: FormData) {
 }
 
 export async function acceptConsent() {
-  const u = await requireUser();
-  await db.update(users).set({ consentAt: new Date() }).where(eq(users.id, u.id));
+  const u = await requireUser({ allowNoConsent: true });
+  await db.update(users).set({ consentAt: new Date(), consentVersion: CONSENT_VERSION }).where(eq(users.id, u.id));
+  redirect("/today");
 }
 
 /** LGPD: exclusão de conta (cascade apaga todos os dados). */
 export async function deleteAccount() {
-  const u = await requireUser();
+  const u = await requireUser({ allowNoConsent: true });
   await db.delete(users).where(eq(users.id, u.id));
   await auth.api.signOut({ headers: await headers() }).catch(() => {}); // limpa o cookie
   redirect("/login");

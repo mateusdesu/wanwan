@@ -1,6 +1,8 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
+import { APIError } from "better-auth/api";
+import { CONSENT_VERSION } from "@/lib/consent";
 import { db } from "../db";
 import * as schema from "../db/schema";
 import { sendEmail } from "../email";
@@ -44,6 +46,23 @@ export const auth = betterAuth({
   user: {
     additionalFields: {
       timezone: { type: "string", required: false, defaultValue: "America/Sao_Paulo" },
+      // O cliente só informa QUAL versão do texto aceitou; a data é gravada pelo servidor (hook abaixo).
+      consentVersion: { type: "string", required: false, input: true },
+      consentAt: { type: "date", required: false, input: false },
+    },
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        before: async (user, ctx) => {
+          const viaEmail = ctx?.path === "/sign-up/email";
+          const accepted = (user as { consentVersion?: string | null }).consentVersion === CONSENT_VERSION;
+          // Cadastro por e-mail sem o aceite do texto atual: a conta nem é criada (a checagem do navegador não basta).
+          if (viaEmail && !accepted) throw new APIError("BAD_REQUEST", { message: "É necessário aceitar o tratamento de dados de saúde." });
+          // Login social (Google) não passa por esta caixinha: nasce sem consentimento e cai na tela de consentimento.
+          return { data: accepted ? { ...user, consentAt: new Date(), consentVersion: CONSENT_VERSION } : { ...user, consentVersion: null } };
+        },
+      },
     },
   },
   // Em produção o better-auth liga rate limit por padrão. Desligamos apenas no servidor de teste

@@ -44,6 +44,3 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-
-# notas locais, fora do repositório
-/IDEIAS.md

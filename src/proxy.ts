@@ -3,7 +3,7 @@ import { getSessionCookie } from "better-auth/cookies";
 
 // Checagem otimista (só cookie) apenas para proteger rotas. Cookie pode estar velho (sessão expirada/conta excluída),
 // então NUNCA redirecionar para dentro do app só por causa dele: isso é feito no layout (auth) com sessão validada.
-const PUBLIC = ["/login", "/register", "/forgot-password", "/reset-password"];
+const PUBLIC = ["/login", "/register", "/forgot-password", "/reset-password", "/privacidade"];
 
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
