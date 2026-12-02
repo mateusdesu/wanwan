@@ -18,8 +18,11 @@ jobs:
     timeout-minutes: 15
     env:
       NEXT_TELEMETRY_DISABLED: 1
+      # valor de build, não é segredo real: evita o aviso do Better Auth no build da CI
+      BETTER_AUTH_SECRET: ci-build-only-not-a-real-secret-0000
+      BETTER_AUTH_URL: http://localhost:3000
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: oven-sh/setup-bun@v2
         with:
