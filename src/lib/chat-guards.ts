@@ -69,3 +69,20 @@ export function isGarbledReply(text: string): boolean {
   if (new Set(sentences).size < sentences.length) return true;
   return false;
 }
+
+// ---------- defesa 3: alegação de alteração em pedido de consulta ----------
+
+const FP_STEMS = String.raw`registr|marc|adicion|anot|remov|lan[çc]|inclu|apag|conclu|atualiz|corrig|alter|troc`;
+const FP_NEGATED = new RegExp(String.raw`\b(?:não|nao|nada|nunca|sem)\b[^.!?\n]{0,30}\b(?:${FP_STEMS}|consig|posso|pude)`, "i");
+const FP_CLAIM = new RegExp(
+  [
+    String.raw`\b(?:vou|vamos|irei) (?:${FP_STEMS})[a-zç]*(?:ar|er|ir)\b`, // promessa do chat: "vou registrar"
+    String.raw`\b(?:registrei|marquei|adicionei|anotei|removi|lancei|lançei|incluí|inclui|apaguei|concluí|conclui|atualizei|corrigi|alterei|troquei)\b`, // 1ª pessoa
+  ].join("|"),
+  "i",
+);
+/**
+ * Versão estreita de claimsChange, para pedidos de consulta ("resume meu dia"): só conta o que o próprio chat diz que fez ou fará.
+ * Descrever o histórico da pessoa ("você registrou", "foram registrados", "marcado no plano") não é alegação.
+ */
+export const claimsChangeFirstPerson = (s: string) => !FP_NEGATED.test(s) && FP_CLAIM.test(s);

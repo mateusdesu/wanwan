@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { isGarbledReply, validateEstimate } from "./chat-guards";
+import { claimsChangeFirstPerson, isGarbledReply, validateEstimate } from "./chat-guards";
 
 describe("validateEstimate", () => {
   test("barra o que não é alimento", () => {
@@ -55,5 +55,24 @@ describe("isGarbledReply", () => {
     expect(isGarbledReply("A vitamina B12 tem 2,4 μg por porção.")).toBe(false);
     expect(isGarbledReply("Resistência de 100 Ω no circuito.")).toBe(false);
     expect(isGarbledReply("Tudo bem ?")).toBe(false);
+  });
+});
+
+describe("claimsChangeFirstPerson", () => {
+  test("histórico da pessoa não é alegação", () => {
+    expect(claimsChangeFirstPerson("Você registrou 2 bananas e 300 ml de água hoje.")).toBe(false);
+    expect(claimsChangeFirstPerson("Foram registrados 2 ovos e o almoço está marcado no plano.")).toBe(false);
+    expect(claimsChangeFirstPerson("Hoje você anotou café, almoço e jantar.")).toBe(false);
+  });
+  test("o que o próprio chat diz que fez ou fará é alegação", () => {
+    expect(claimsChangeFirstPerson("Marquei seu almoço!")).toBe(true);
+    expect(claimsChangeFirstPerson("Registrei a pera.")).toBe(true);
+    expect(claimsChangeFirstPerson("Vou registrar isso agora.")).toBe(true);
+    expect(claimsChangeFirstPerson("Corrigi o arroz e troquei o pão.")).toBe(true);
+    expect(claimsChangeFirstPerson("Removi a banana.")).toBe(true);
+  });
+  test("negação não conta", () => {
+    expect(claimsChangeFirstPerson("Não registrei nada ainda.")).toBe(false);
+    expect(claimsChangeFirstPerson("Não consegui marcar o almoço.")).toBe(false);
   });
 });

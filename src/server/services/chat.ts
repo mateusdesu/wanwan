@@ -5,7 +5,7 @@
 // O loop de agente (tool calling) roda sobre o Vercel AI SDK (`generateText` + `stopWhen`), com as mesmas
 // ferramentas e a mesma trava anti-alucinação de antes.
 import { z } from "zod";
-import { GARBLED_FALLBACK, GARBLED_WITH_ACTIONS, isGarbledReply, validateEstimate } from "@/lib/chat-guards";
+import { GARBLED_FALLBACK, GARBLED_WITH_ACTIONS, claimsChangeFirstPerson, isGarbledReply, validateEstimate } from "@/lib/chat-guards";
 import { generateText, stepCountIs, tool, zodSchema, type ModelMessage } from "ai";
 import { addDays, formatBR, isDateStr, todayIn, weekdayLabel } from "@/lib/dates";
 import { num, round1, scaleFood, sumMacros } from "@/lib/nutrition";
@@ -18,7 +18,7 @@ import { loadRange } from "./stats";
 import { averageAdherence, averageMacros, currentStreak } from "@/lib/stats";
 import { displayOf, type Display } from "@/lib/display";
 import { groupByOption, optionLabel } from "@/lib/plan-options";
-import { asksAboutPast, asksAnother, asksSuggestion, asksSuggestionOnly, isCorrection, optionChosen, sameFood, sensitiveTopic } from "@/lib/chat-intent";
+import { asksAboutPast, asksAnother, asksSummary, asksSuggestion, asksSuggestionOnly, isCorrection, optionChosen, sameFood, sensitiveTopic } from "@/lib/chat-intent";
 
 export type ChatTurn = { role: "user" | "assistant"; content: string };
 export type ChatAction = { kind: "logged" | "plan" | "water" | "removed"; text: string };
@@ -552,6 +552,9 @@ export async function runChat(user: ChatUser, history: ChatTurn[]): Promise<Chat
   const system = await buildSystem(user, refs, today, profile);
   const lastUser = turns[turns.length - 1].content;
   const question = isPureQuestion(lastUser);
+  // consulta ("resume meu dia"): a guarda continua ligada, mas só conta alegação do próprio chat (1ª pessoa)
+  const summary = asksSummary(lastUser);
+  const claims = (s: string) => (summary ? claimsChangeFirstPerson(s) : claimsChange(s));
 
   const toMsgs = (extra: ChatTurn[]): ModelMessage[] => extra.map((t) => ({ role: t.role, content: t.content }) as ModelMessage);
 
@@ -606,7 +609,7 @@ export async function runChat(user: ChatUser, history: ChatTurn[]): Promise<Chat
   // pergunta sobre o passado não tem o que executar: nada de nudge nem aviso de "nada foi alterado"
   const idle = !ctx.actions.length && !!reply && !question && !ctx.noWrite && !isCareReply(reply);
   const correcting = !ctx.actions.length && isCorrection(ctx.lastUser) && !question && !ctx.noWrite && !isCareReply(reply);
-  if ((idle && (claimsChange(reply) || promisesAction(reply))) || correcting) {
+  if ((idle && (claims(reply) || promisesAction(reply))) || correcting) {
     // nudge: reforça uma vez para o modelo executar a ferramenta de verdade
     let res2;
     try {
@@ -622,7 +625,7 @@ export async function runChat(user: ChatUser, history: ChatTurn[]): Promise<Chat
     const reply2 = cleanReply((res2.text ?? "").trim(), ctx);
     const refused2 = refusedReply(reply2, ctx.lastUser);
     if (refused2) return { reply: refused2, actions: ctx.actions };
-    if (!ctx.actions.length && claimsChange(reply2)) {
+    if (!ctx.actions.length && claims(reply2)) {
       return { reply: `${reply2}\n\n⚠️ Atenção: nada foi alterado nos seus registros. Tente reformular (ex.: dizendo o alimento e a quantidade).`, actions: [] };
     }
     return { reply: reply2 || (ctx.actions.length ? "Pronto!" : "Não entendi, pode reformular?"), actions: ctx.actions };
