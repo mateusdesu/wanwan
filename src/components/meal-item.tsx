@@ -18,8 +18,10 @@ const MARK = {
  * pular e substituir ficam em "mais opções".
  */
 export function MealItem({
-  name, detail, status, note, done, skip, undo, substitute,
+  name, detail, status, note, done, skip, undo, substitute, hideKcal = false, hideGrams = false,
 }: {
+  hideKcal?: boolean;
+  hideGrams?: boolean;
   name: string;
   detail: string;
   status: Status;
@@ -67,7 +69,7 @@ export function MealItem({
           </form>
           <div>
             <p className="mb-2 text-xs font-medium text-muted">Comeu outra coisa no lugar?</p>
-            <FoodPicker action={substitute} label="Substituir" />
+            <FoodPicker action={substitute} label="Substituir" hideKcal={hideKcal} hideGrams={hideGrams} />
           </div>
         </div>
       )}

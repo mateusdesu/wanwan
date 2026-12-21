@@ -212,6 +212,8 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
                               skip={markSkipped.bind(null, date, it.id)}
                               undo={undoItem.bind(null, date, it.id)}
                               substitute={substituteItem.bind(null, date, it.id)}
+                              hideKcal={d.hideKcal}
+                              hideGrams={d.hideGrams}
                             />
                           );
                         })}
@@ -247,7 +249,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
                 <Plus size={20} aria-hidden />Adicionar alimento extra<ChevronDown size={16} className="summary-chevron ml-auto text-muted" aria-hidden />
               </summary>
               <div className="pb-3 pt-1">
-                <FoodPicker action={addExtraItem.bind(null, date)} hideKcal={d.hideKcal}>
+                <FoodPicker action={addExtraItem.bind(null, date)} hideKcal={d.hideKcal} hideGrams={d.hideGrams}>
                   <label className="field-label">Refeição (opcional)<input className="input" name="mealType" placeholder="Ex.: Lanche" /></label>
                 </FoodPicker>
               </div>

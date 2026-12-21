@@ -164,7 +164,7 @@ export default async function PlanPage({ searchParams }: PageProps<"/plan">) {
                                 <Plus size={16} aria-hidden />Item em {g.label}<ChevronDown size={14} className="summary-chevron ml-auto text-muted" aria-hidden />
                               </summary>
                               <div className="pb-3 pt-1">
-                                <FoodPicker action={addItemAction.bind(null, m.id)} hideKcal={d.hideKcal}>
+                                <FoodPicker action={addItemAction.bind(null, m.id)} hideKcal={d.hideKcal} hideGrams={d.hideGrams}>
                                   <input type="hidden" name="optionId" value={g.optionId} />
                                 </FoodPicker>
                               </div>
@@ -181,7 +181,7 @@ export default async function PlanPage({ searchParams }: PageProps<"/plan">) {
                         <ChevronDown size={14} className="summary-chevron ml-auto text-muted" aria-hidden />
                       </summary>
                       <div className="pb-3 pt-1">
-                        <FoodPicker action={addItemAction.bind(null, m.id)} hideKcal={d.hideKcal} />
+                        <FoodPicker action={addItemAction.bind(null, m.id)} hideKcal={d.hideKcal} hideGrams={d.hideGrams} />
                       </div>
                     </details>
                     <form action={addOptionAction.bind(null, m.id)}>
