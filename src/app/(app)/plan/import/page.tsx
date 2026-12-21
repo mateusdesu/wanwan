@@ -16,7 +16,7 @@ export default function ImportPage() {
       <div className="space-y-2 px-4 text-sm text-muted">
         <p>Aceita XLSX ou CSV de até 5 MB, em qualquer formato. PDF ainda não.</p>
         <p>
-          Com as colunas <b>Refeição</b> e <b>Alimento</b> (e, se tiver, Horário, Quantidade, Unidade, Kcal, Proteína, Carboidrato e Gordura),
+          Com as colunas <b>Refeição</b> e <b>Alimento</b> (e, se tiver, Horário, Quantidade, Unidade, Kcal, Proteína, Carboidrato, Gordura e Opção),
           a leitura é imediata.
         </p>
         <p>

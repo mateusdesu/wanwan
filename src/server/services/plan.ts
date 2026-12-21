@@ -45,11 +45,19 @@ export async function createPlan(userId: string, name: string, imported?: Import
   if (imported) {
     for (const [i, m] of imported.meals.entries()) {
       const [meal] = await db.insert(planMeals).values({ planId: plan.id, name: m.name, time: m.time, position: i }).returning();
+      // opções usadas pela planilha (podem vir com buracos, ex.: 1 e 3): renumera para 1..n sem lacunas
+      const used = [...new Set(m.items.map((it) => it.option).filter((o): o is number => !!o))].sort((a, b) => a - b);
+      const optionIds = new Map<number, string>();
+      for (const [k, n] of used.entries()) {
+        const [o] = await db.insert(planMealOptions).values({ planMealId: meal.id, position: k + 1 }).returning();
+        optionIds.set(n, o.id);
+      }
       if (m.items.length)
         await db.insert(planItems).values(
           m.items.map((it) => ({
             planMealId: meal.id, description: it.description, quantity: String(it.quantity), unit: it.unit,
             kcal: String(it.kcal), protein: String(it.protein), carbs: String(it.carbs), fat: String(it.fat),
+            optionId: it.option ? optionIds.get(it.option) ?? null : null,
           })),
         );
     }
