@@ -33,7 +33,7 @@ Permitir esconder **calorias** e **quantidades em gramas**, mostrando o plano em
 
 - Calorias não são sempre inúteis: ajudam, por exemplo, a saber se algo **cabe na quantidade de sobremesa ou de lanche**. Por isso a ideia é poder desativar, não remover.
 - **Como ficou (01/12/2026):** dois interruptores no Perfil — esconder calorias e esconder gramas. Vale em hoje, plano, resumos, busca de alimentos e chat (o modelo recebe os dados sem os números escondidos).
-- **Pendência:** na busca de alimentos, com gramas escondidas, a base ainda aparece como `100 g` (a quantidade é digitada em gramas); os kcal somem. Ou passar `hideGrams` para o seletor, ou ajustar o texto para não prometer isso.
+- **Busca de alimentos (resolvido):** com gramas escondidas, a lista de resultados não mostra mais a base `100 g` (nem os kcal, que só fazem sentido com ela); a prévia em kcal aparece depois que a pessoa digita a quantidade, que segue em gramas porque é assim que se digita. O seletor de **substituição** na tela Hoje também ignorava `hideKcal`/`hideGrams` e passou a respeitá-los.
 
 ### 2. Marcar se a refeição foi feita certo ✅ *implementado em 01/12/2026*
 

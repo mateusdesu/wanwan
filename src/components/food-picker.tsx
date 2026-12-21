@@ -18,7 +18,7 @@ const MANUAL_FIELDS = [
  * `action` é um server action já com argumentos ligados (bind) que recebe FormData.
  */
 export function FoodPicker({
-  action, label = "Adicionar", children, defaultGrams = "100", hideKcal = false,
+  action, label = "Adicionar", children, defaultGrams = "100", hideKcal = false, hideGrams = false,
 }: {
   action: (fd: FormData) => Promise<void>;
   label?: string;
@@ -26,6 +26,8 @@ export function FoodPicker({
   defaultGrams?: string;
   /** quem esconde calorias no app não precisa vê-las nem ao escolher o alimento */
   hideKcal?: boolean;
+  /** idem para a base em gramas ("100 g") na lista; o campo de quantidade continua em gramas, pois é assim que se digita */
+  hideGrams?: boolean;
 }) {
   const [q, setQ] = useState("");
   // guarda a que busca os resultados pertencem, para só dizer "nada encontrado" quando a resposta é da busca atual
@@ -84,11 +86,14 @@ export function FoodPicker({
                 <li key={f.id}>
                   <button type="button" className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 px-3.5 py-2 text-left hover:bg-fill" onClick={() => setFood(f)}>
                     <span>{f.name}</span>
-                    <span className="shrink-0 text-xs text-muted">
-                      {hideKcal
-                        ? `${Math.round(Number(f.baseGrams))} g`
-                        : `${Math.round(Number(f.kcal))} kcal em ${Math.round(Number(f.baseGrams))} g`}
-                    </span>
+                    {/* o valor é por base em gramas: sem gramas, "N kcal" sozinho enganaria; a prévia vem após a quantidade */}
+                    {!hideGrams && (
+                      <span className="shrink-0 text-xs text-muted">
+                        {hideKcal
+                          ? `${Math.round(Number(f.baseGrams))} g`
+                          : `${Math.round(Number(f.kcal))} kcal em ${Math.round(Number(f.baseGrams))} g`}
+                      </span>
+                    )}
                   </button>
                 </li>
               ))}
