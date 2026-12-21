@@ -1,6 +1,7 @@
 import { num } from "@/lib/nutrition";
 
-export type ImportedItem = { description: string; quantity: number; unit: string; kcal: number; protein: number; carbs: number; fat: number };
+/** `option`: número da opção da refeição (1, 2, 3...); ausente = item de base (conta sempre). */
+export type ImportedItem = { description: string; quantity: number; unit: string; kcal: number; protein: number; carbs: number; fat: number; option?: number };
 export type ImportedMeal = { name: string; time: string | null; items: ImportedItem[] };
 export type ImportedPlan = { meals: ImportedMeal[]; warnings: string[] };
 
@@ -14,6 +15,7 @@ const norm = (s: unknown) =>
 const HEADERS: Record<string, string[]> = {
   meal: ["refeicao", "refeição", "meal", "horario da refeicao"],
   time: ["horario", "hora", "time"],
+  option: ["opcao", "opcoes", "option", "alternativa", "opcao da refeicao"],
   food: ["alimento", "item", "food", "descricao", "descrição"],
   qty: ["quantidade", "qtd", "qty", "porcao", "gramas", "g"],
   unit: ["unidade", "un", "unit", "medida"],
@@ -34,6 +36,18 @@ function detectColumns(header: string[]): Record<string, number> | null {
   return "meal" in cols && "food" in cols ? cols : null;
 }
 
+const MAX_OPTION = 10;
+const BASE_WORDS = ["base", "sempre", "todas", "todos", "fixo", "-", "—"];
+
+/** "Opção 2", "2", "opcao2" -> 2. "base"/"sempre"/"-" -> null (item de base). Outro texto -> undefined (não entendi). */
+export function parseOption(raw: unknown): number | null | undefined {
+  const n = norm(raw);
+  if (BASE_WORDS.includes(n)) return null;
+  const m = n.match(/^(?:opcao|option|alternativa|op\.?)?\s*(\d{1,2})$/);
+  const v = m ? parseInt(m[1], 10) : NaN;
+  return v >= 1 && v <= MAX_OPTION ? v : undefined;
+}
+
 /** Converte linhas (matriz) em plano. Retorna null se não reconhecer o cabeçalho. */
 export function parseRows(rows: unknown[][]): ImportedPlan | null {
   const headerIdx = rows.findIndex((r) => detectColumns(r.map((c) => String(c ?? ""))) !== null);
@@ -42,6 +56,7 @@ export function parseRows(rows: unknown[][]): ImportedPlan | null {
   const warnings: string[] = [];
   const meals = new Map<string, ImportedMeal>();
   let lastMeal = "";
+  let lastOption: number | undefined; // célula de opção vazia/mesclada herda a da linha anterior da mesma refeição
 
   rows.slice(headerIdx + 1).forEach((row, i) => {
     const cell = (k: string) => (k in cols ? row[cols[k]] : undefined);
@@ -52,14 +67,22 @@ export function parseRows(rows: unknown[][]): ImportedPlan | null {
       warnings.push(`Linha ${headerIdx + i + 2}: item "${food}" sem refeição, ignorado.`);
       return;
     }
+    if (mealName !== lastMeal) lastOption = undefined; // a herança da opção não atravessa refeições
     lastMeal = mealName;
     const meal = meals.get(mealName) ?? { name: mealName, time: null, items: [] };
     const t = String(cell("time") ?? "").trim();
     if (t && !meal.time) meal.time = /^\d{1,2}:\d{2}/.test(t) ? t.slice(0, 5).padStart(5, "0") : null;
     const quantity = num(cell("qty")) || 100;
     if (!num(cell("qty"))) warnings.push(`"${food}": quantidade ausente, assumido 100.`);
+    const rawOpt = String(cell("option") ?? "").trim();
+    if (rawOpt) {
+      const o = parseOption(rawOpt);
+      if (o === undefined) warnings.push(`Linha ${headerIdx + i + 2}: opção "${rawOpt}" não entendida, item tratado como da base.`);
+      lastOption = o ?? undefined;
+    }
     meal.items.push({
       description: food,
+      ...(lastOption ? { option: lastOption } : {}),
       quantity,
       unit: String(cell("unit") ?? "").trim() || "g",
       kcal: num(cell("kcal")),
@@ -145,6 +168,6 @@ export async function parsePlanFile(name: string, data: ArrayBuffer): Promise<Im
   else throw new Error("Formato não suportado. Envie XLSX ou CSV.");
   const plan = parseRows(rows);
   if (!plan || !plan.meals.length)
-    throw new Error('Não encontrei as colunas. A planilha precisa ter ao menos "Refeição" e "Alimento" (opcionais: Horário, Quantidade, Unidade, Kcal, Proteína, Carboidrato, Gordura).');
+    throw new Error('Não encontrei as colunas. A planilha precisa ter ao menos "Refeição" e "Alimento" (opcionais: Horário, Quantidade, Unidade, Kcal, Proteína, Carboidrato, Gordura, Opção).');
   return plan;
 }

@@ -48,7 +48,8 @@ Mostrar as opções que o plano oferece (por exemplo, para o almoço) e a pessoa
 
 - Surgiu como forma de ter mais detalhe **sem precisar digitar**.
 - **Como ficou (01/12/2026):** a opção virou uma coisa da refeição, não um texto: **"Adicionar opção"** cria a próxima ("Opção 1", "Opção 2", "Opção 3"…) na ordem, sem digitar nome. Remover uma opção apaga os itens dela e renumera as seguintes; cada item pode ser movido com **"mudar de opção"**. A tela Hoje agrupa por opção, cada uma com **"Comi esta opção"** e o kcal da opção, e a aderência do dia conta só a opção usada — comer a opção 2 não deixa o almoço em 33%. O chat entende "comi a opção 2 do almoço".
-- **Falta:** a importação de planilha ainda não lê as opções (importa tudo como refeição única); a IA de importação precisará reconhecer colunas/cabeçalhos de opção.
+- **Importação de planilha com opções (20/12/2026):** coluna opcional **"Opção"** (`Opção 1`, `2`, `Base`/`Sempre`/`-` para itens que valem sempre). Célula vazia ou mesclada herda a opção da linha anterior da mesma refeição; sem a coluna, nada muda. Números com lacunas (1 e 3) são renumerados para 1..n. A IA de fallback agora mantém todas as alternativas em vez de só a primeira.
+- **Falta:** validar com uma planilha real de nutricionista (o formato exato das opções ainda não foi visto).
 
 ### 4. Aderência parcial por macronutriente 🔭 *explorar depois*
 
